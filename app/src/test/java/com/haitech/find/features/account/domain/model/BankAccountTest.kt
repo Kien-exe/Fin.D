@@ -18,7 +18,7 @@ class BankAccountTest {
         assertThat(account.type).isEqualTo(AccountType.CHECKING)
         assertThat(account.balance).isEqualTo(50_000_000L)
         // Kiểm tra nguyên vẹn kiểu Long (không dùng Float/Double tránh lệch số dư)
-        assertThat(account.balance is Long).isTrue()
+        assertThat(account.balance).isAtLeast(0L)
         assertThat(account.interestRatePercent).isNull()
     }
 

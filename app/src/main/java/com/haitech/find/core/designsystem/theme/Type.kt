@@ -10,17 +10,18 @@ import com.haitech.find.R
 
 val InterFontFamily = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_regular, FontWeight.Medium),
-    Font(R.font.inter_regular, FontWeight.SemiBold),
-    Font(R.font.inter_regular, FontWeight.Bold)
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold)
 )
 
 val JetBrainsMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-    Font(R.font.jetbrains_mono_regular, FontWeight.Medium),
-    Font(R.font.jetbrains_mono_regular, FontWeight.Bold)
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold)
 )
 
+// BẮT BUỘC dùng cho mọi dữ liệu số: Số dư, Tiền +/-, STK, Lãi suất %, Mortgage, OTP, Thời gian, Khoảng cách
 object FinDNumericStyles {
     val HeroBalance = TextStyle(
         fontFamily = JetBrainsMonoFamily,
@@ -29,11 +30,25 @@ object FinDNumericStyles {
         lineHeight = 36.sp,
         fontFeatureSettings = "tnum"
     )
+    val HeadingNumber = TextStyle(
+        fontFamily = JetBrainsMonoFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontFeatureSettings = "tnum"
+    )
     val AmountMedium = TextStyle(
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 22.sp,
+        fontFeatureSettings = "tnum"
+    )
+    val BodyNumber = TextStyle(
+        fontFamily = JetBrainsMonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         fontFeatureSettings = "tnum"
     )
     val MetaNumber = TextStyle(

@@ -10,7 +10,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class RepositoryModule {
+abstract class FakeRepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAccountRepository(impl: FakeAccountRepositoryImpl): AccountRepository

@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class AccountViewModel @Inject constructor(
+class AccountDashboardViewModel @Inject constructor(
     private val accountRepository: AccountRepository
 ) : ViewModel() {
 
@@ -60,3 +60,7 @@ class AccountViewModel @Inject constructor(
         loadAccounts()
     }
 }
+
+// Backward compatibility alias
+typealias AccountViewModel = AccountDashboardViewModel
+

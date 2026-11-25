@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +31,7 @@ import com.haitech.find.features.account.presentation.AccountDashboardScreen
 
 sealed class CustomerTab(val route: String, val title: String, val icon: ImageVector) {
     data object Home : CustomerTab(FinDRoutes.CUSTOMER_HOME, "Tài khoản", Icons.Default.AccountBalance)
-    data object Transfer : CustomerTab(FinDRoutes.CUSTOMER_TRANSFER, "Giao dịch", Icons.Default.Send)
+    data object Transfer : CustomerTab(FinDRoutes.CUSTOMER_TRANSFER, "Giao dịch", Icons.AutoMirrored.Filled.Send)
     data object Map : CustomerTab(FinDRoutes.CUSTOMER_MAP, "Bản đồ", Icons.Default.Map)
     data object Chatbot : CustomerTab(FinDRoutes.CUSTOMER_CHATBOT, "AI Chat", Icons.Default.SmartToy)
     data object Profile : CustomerTab(FinDRoutes.CUSTOMER_PROFILE, "Hồ sơ", Icons.Default.Person)

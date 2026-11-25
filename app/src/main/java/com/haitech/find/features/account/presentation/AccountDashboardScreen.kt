@@ -18,11 +18,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddCard
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -50,7 +50,7 @@ import com.haitech.find.features.account.domain.model.BankAccount
 @Composable
 fun AccountDashboardScreen(
     modifier: Modifier = Modifier,
-    viewModel: AccountViewModel = hiltViewModel()
+    viewModel: AccountDashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -196,9 +196,9 @@ private fun QuickActionGrid() {
                 .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            QuickActionButton(icon = Icons.Default.Send, label = "Chuyển tiền") {}
+            QuickActionButton(icon = Icons.AutoMirrored.Filled.Send, label = "Chuyển tiền") {}
             QuickActionButton(icon = Icons.Default.AddCard, label = "Nạp/Rút") {}
-            QuickActionButton(icon = Icons.Default.ReceiptLong, label = "Hóa đơn") {}
+            QuickActionButton(icon = Icons.AutoMirrored.Filled.ReceiptLong, label = "Hóa đơn") {}
             QuickActionButton(icon = Icons.Default.QrCodeScanner, label = "Quét QR") {}
         }
     }
