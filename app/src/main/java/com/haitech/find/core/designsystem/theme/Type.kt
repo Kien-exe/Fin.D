@@ -2,33 +2,23 @@ package com.haitech.find.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.haitech.find.R
 
-private val fontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-private val interGoogleFont = GoogleFont("Inter")
-private val jetBrainsMonoGoogleFont = GoogleFont("JetBrains Mono")
-
 val InterFontFamily = FontFamily(
-    Font(googleFont = interGoogleFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = interGoogleFont, fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = interGoogleFont, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = interGoogleFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_regular, FontWeight.Medium),
+    Font(R.font.inter_regular, FontWeight.SemiBold),
+    Font(R.font.inter_regular, FontWeight.Bold)
 )
 
 val JetBrainsMonoFamily = FontFamily(
-    Font(googleFont = jetBrainsMonoGoogleFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = jetBrainsMonoGoogleFont, fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = jetBrainsMonoGoogleFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_regular, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_regular, FontWeight.Bold)
 )
 
 object FinDNumericStyles {

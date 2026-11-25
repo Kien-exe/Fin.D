@@ -31,6 +31,14 @@ import com.haitech.find.core.designsystem.theme.ShimmerBase
 import com.haitech.find.core.designsystem.theme.ShimmerHighlight
 
 @Composable
+fun FinDShimmer(
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp)
+) {
+    ShimmerBox(modifier = modifier, shape = shape)
+}
+
+@Composable
 fun ShimmerBox(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(12.dp)

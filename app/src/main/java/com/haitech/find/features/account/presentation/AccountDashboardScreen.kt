@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDBalanceCard
-import com.haitech.find.core.designsystem.component.FinDShimmer
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.ShimmerAccountCard
 import com.haitech.find.core.designsystem.theme.EmeraldPrimary
