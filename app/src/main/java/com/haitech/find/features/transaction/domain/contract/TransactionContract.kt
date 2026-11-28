@@ -19,15 +19,51 @@ data class TransferRequest(
     val amount: Money,
     val type: TransactionType,
     val note: String,
-    val otpCode: String,
+    // Chỉ bắt buộc khi execute/confirm; initiateTransfer bỏ qua (OTP xin sau)
+    val otpCode: String = "",
+    // Mã ngân hàng đích: "FIND" nội bộ hoặc "VCB"/"BIDV"/... liên ngân hàng
+    val bankCode: String = INTERNAL_BANK_CODE,
     // UUID sinh 1 lần cho mỗi phiên giao dịch (chống Double Spending)
     val idempotencyKey: String,
 )
 
+/** Phiên OTP do server cấp: thời điểm hết hạn + mã dev (chỉ Emulator, debug). */
+data class OtpSession(
+    val expiresAtEpochMs: Long,
+    val devOtpCode: String? = null,
+)
+
+/** Kết quả initiateTransfer: phiên giao dịch chờ OTP + thông tin phí/người nhận. */
+data class TransferInitiation(
+    val txnId: String,
+    val recipientName: String,
+    val bankShortName: String,
+    val feeVnd: Long,
+    val totalDebitVnd: Long,
+)
+
 interface TransactionRepository {
-    /** Trả về epoch ms thời điểm hết hạn của OTP. */
-    suspend fun requestOtp(txSessionId: String): FinDResult<Long>
+    /** Xin mã OTP cho phiên giao dịch [txSessionId] (= idempotencyKey, hoặc txnId khi transfer). */
+    suspend fun requestOtp(txSessionId: String): FinDResult<OtpSession>
 
     /** Trả về txId sau khi giao dịch nguyên tử (atomic) thành công. */
     suspend fun executeAtomicTransaction(request: TransferRequest): FinDResult<String>
+
+    /**
+     * Bước 1 pipeline chuyển tiền: validate + tạo `transfer_intents/{txnId}`.
+     * Dùng cho INTERNAL_TRANSFER / EXTERNAL_TRANSFER (Sprint 4).
+     */
+    suspend fun initiateTransfer(request: TransferRequest): FinDResult<TransferInitiation>
+
+    /**
+     * Bước 3 pipeline chuyển tiền: verify OTP (gắn txnId) + idempotencyKey
+     * + Firestore transaction nguyên tử. Trả về txId giao dịch.
+     */
+    suspend fun confirmTransfer(
+        txnId: String,
+        otpCode: String,
+        idempotencyKey: String,
+    ): FinDResult<String>
 }
+
+const val INTERNAL_BANK_CODE = "FIND"

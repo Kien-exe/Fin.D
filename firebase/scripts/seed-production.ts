@@ -122,6 +122,16 @@ const INTEREST_RATES = [
     { accountType: "MORTGAGE", termMonths: 12, ratePercent: 8.0, description: "Lãi suất vay mua nhà 12 tháng đầu" },
 ];
 
+// Danh sách ngân hàng hỗ trợ chuyển khoản — khớp interbankSimulator.ts (Sprint 4).
+const BANKS = [
+    { code: "FIND", shortName: "Fin.D", fullName: "Ngân hàng số Fin.D", isInternal: true, flatFeeVnd: 0 },
+    { code: "VCB", shortName: "Vietcombank", fullName: "Ngân hàng TMCP Ngoại thương Việt Nam", isInternal: false, flatFeeVnd: 5500 },
+    { code: "BIDV", shortName: "BIDV", fullName: "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam", isInternal: false, flatFeeVnd: 5500 },
+    { code: "TCB", shortName: "Techcombank", fullName: "Ngân hàng TMCP Kỹ thương Việt Nam", isInternal: false, flatFeeVnd: 0 },
+    { code: "OCB", shortName: "OCB", fullName: "Ngân hàng TMCP Phương Đông", isInternal: false, flatFeeVnd: 3300 },
+    { code: "MBB", shortName: "MB Bank", fullName: "Ngân hàng TMCP Quân đội", isInternal: false, flatFeeVnd: 3300 },
+];
+
 // Giao dịch mẫu COMPLETED cho customer — phục vụ màn Lịch sử giao dịch.
 // Schema Sprint 3 Dev B: id, ownerId, accountId, type, direction, amount,
 // counterpartyName, note, otpVerified, status, createdAt.
@@ -252,6 +262,12 @@ async function main(): Promise<void> {
         });
     }
     console.log(`[seed-prod] interest_rates: ${INTEREST_RATES.length}`);
+
+    // 6. Banks hỗ trợ chuyển khoản (Sprint 4)
+    for (const bank of BANKS) {
+        await db.collection("banks").doc(bank.code).set(bank);
+    }
+    console.log(`[seed-prod] banks: ${BANKS.length}`);
 
     console.log("[seed-prod] Done.");
 }

@@ -15,6 +15,9 @@ import com.haitech.find.features.transaction.domain.contract.TransactionFilter
 import com.haitech.find.features.transaction.domain.contract.TransactionHistoryRepository
 import com.haitech.find.features.transaction.domain.contract.TransactionItem
 import com.haitech.find.features.transaction.domain.contract.TransactionType
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 import javax.inject.Inject
@@ -85,6 +88,54 @@ class FirebaseTransactionHistoryRepositoryImpl
             }
         }
 
+        override fun observeRecentTransactions(
+            accountId: String,
+            limit: Int,
+        ): Flow<FinDResult<List<TransactionItem>>> =
+            callbackFlow {
+                val uid =
+                    auth.currentUser?.uid
+                        ?: run {
+                            trySend(FinDResult.Failure(FinDError.UnauthorizedRole))
+                            close()
+                            return@callbackFlow
+                        }
+
+                val registration =
+                    db.collection(COLLECTION_TRANSACTIONS)
+                        .whereEqualTo(FIELD_OWNER_ID, uid)
+                        .whereEqualTo(FIELD_ACCOUNT_ID, accountId)
+                        .orderBy(FIELD_CREATED_AT, Query.Direction.DESCENDING)
+                        .limit(limit.toLong())
+                        .addSnapshotListener { snapshot, error ->
+                            when {
+                                error != null -> {
+                                    trySend(
+                                        FinDResult.Failure(
+                                            if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                                                FinDError.UnauthorizedRole
+                                            } else {
+                                                FinDError.NetworkUnavailable
+                                            },
+                                        ),
+                                    )
+                                }
+                                snapshot != null -> {
+                                    val items =
+                                        snapshot.documents.mapNotNull { doc ->
+                                            // Fallback currentTimeMillis khi serverTimestamp() đang pending local
+                                            val createdAtMs =
+                                                doc.getTimestamp(FIELD_CREATED_AT)?.toDate()?.time
+                                                    ?: System.currentTimeMillis()
+                                            doc.toTransactionItem(createdAtMs)
+                                        }
+                                    trySend(FinDResult.Success(items))
+                                }
+                            }
+                        }
+                awaitClose { registration.remove() }
+            }
+
         private fun applyFilters(
             query: Query,
             filter: TransactionFilter,
@@ -101,7 +152,7 @@ class FirebaseTransactionHistoryRepositoryImpl
             return result
         }
 
-        private fun com.google.firebase.firestore.DocumentSnapshot.toTransactionItem(): TransactionItem? {
+        private fun com.google.firebase.firestore.DocumentSnapshot.toTransactionItem(createdAtMsOverride: Long? = null): TransactionItem? {
             // Bỏ qua giao dịch chưa COMPLETED (pending/failed nếu có sau này)
             if (getString(FIELD_STATUS) != STATUS_COMPLETED) return null
             val type =
@@ -115,7 +166,7 @@ class FirebaseTransactionHistoryRepositoryImpl
                 }.getOrDefault(TransactionDirection.DEBIT)
 
             val amountVnd = (getLong(FIELD_AMOUNT) ?: 0L).coerceAtLeast(0L)
-            val createdAtMs = getTimestamp(FIELD_CREATED_AT)?.toDate()?.time ?: 0L
+            val createdAtMs = createdAtMsOverride ?: getTimestamp(FIELD_CREATED_AT)?.toDate()?.time ?: 0L
 
             return TransactionItem(
                 id = id,

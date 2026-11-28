@@ -36,13 +36,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.FinDTextField
+import com.haitech.find.core.designsystem.component.FinDToastHost
 import com.haitech.find.core.designsystem.component.ShimmerBox
+import com.haitech.find.core.designsystem.component.ToastData
 import com.haitech.find.core.designsystem.theme.FinDEmeraldAccent
 import com.haitech.find.core.designsystem.theme.FinDNumericStyles
 import com.haitech.find.core.domain.Money
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private val QUICK_AMOUNTS = listOf(100_000L, 500_000L, 1_000_000L, 5_000_000L)
+private const val SUCCESS_TOAST_MS = 3_000L
 
 /**
  * Form Nạp/Rút tiền: quick-amount chips, validate số dư, chống double-tap,
@@ -64,9 +68,19 @@ fun DepositWithdrawScreen(
     val otpError by viewModel.otpError.collectAsState()
     val isSubmitting by viewModel.isSubmitting.collectAsState()
     val isSuccess by viewModel.isSuccess.collectAsState()
+    val toastMessage by viewModel.toastMessage.collectAsState()
+    val devOtpCode by viewModel.devOtpCode.collectAsState()
 
     var showOtpSheet by remember { mutableStateOf(false) }
     LaunchedEffect(step) { showOtpSheet = step == DepositWithdrawStep.OTP }
+
+    // Thành công → hiện Toast 3s rồi tự quay lại màn chi tiết (số dư đã realtime)
+    LaunchedEffect(isSuccess) {
+        if (isSuccess) {
+            delay(SUCCESS_TOAST_MS)
+            onBack()
+        }
+    }
 
     FinDStateHandler(
         state = uiState,
@@ -183,12 +197,20 @@ fun DepositWithdrawScreen(
         },
     )
 
+    // Toast overlay (thành công / lỗi không thuộc OTP)
+    FinDToastHost(
+        toastData = toastMessage?.let { ToastData(message = it) },
+        onDismiss = viewModel::clearToast,
+    )
+
     if (showOtpSheet) {
         val formatted = Money(amountInput.toLongOrNull() ?: 0L).formatVnd()
         OtpVerificationBottomSheet(
             amountFormatted = formatted,
             otpError = otpError,
             isSubmitting = isSubmitting,
+            // devOtpCode chỉ khác null khi chạy Emulator — debug không cần SMS thật
+            devOtpCode = devOtpCode,
             onResendOtp = viewModel::onResendOtp,
             onConfirmOtp = viewModel::confirmTransaction,
             onDismiss = {

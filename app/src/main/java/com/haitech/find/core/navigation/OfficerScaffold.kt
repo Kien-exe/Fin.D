@@ -1,10 +1,8 @@
 package com.haitech.find.core.navigation
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -29,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -40,6 +37,9 @@ import androidx.navigation.navArgument
 import com.haitech.find.core.designsystem.theme.EmeraldPrimary
 import com.haitech.find.core.designsystem.theme.NavyDark
 import com.haitech.find.features.account.presentation.officer.OfficerInterestRateScreen
+import com.haitech.find.features.ekyc.domain.contract.EkycMode
+import com.haitech.find.features.ekyc.presentation.EkycCameraScreen
+import com.haitech.find.features.ekyc.presentation.OfficerEkycQueueScreen
 import com.haitech.find.features.officer.presentation.OfficerCustomerFormScreen
 import com.haitech.find.features.officer.presentation.OfficerHomeScreen
 
@@ -155,9 +155,28 @@ fun OfficerScaffold(
                 )
             }
             composable(FinDRoutes.OFFICER_EKYC_QUEUE) {
-                OfficerPlaceholderScreen(
-                    title = "Hàng đợi xác thực eKYC",
-                    description = "Kiểm tra khuôn mặt, đối soát ảnh CCCD và phê duyệt các yêu cầu hạn mức cao.",
+                OfficerEkycQueueScreen(
+                    onAssistFaceScan = { customerUid, fullName ->
+                        internalNavController.navigate(FinDRoutes.officerEkycCapture(customerUid, fullName))
+                    },
+                )
+            }
+            composable(
+                route = FinDRoutes.OFFICER_EKYC_CAPTURE_WITH_ARGS,
+                arguments =
+                    listOf(
+                        navArgument(FinDRoutes.ARG_CUSTOMER_UID) { type = NavType.StringType },
+                        navArgument(FinDRoutes.ARG_CUSTOMER_NAME) { type = NavType.StringType },
+                    ),
+            ) { backStackEntry ->
+                val customerUid = backStackEntry.arguments?.getString(FinDRoutes.ARG_CUSTOMER_UID).orEmpty()
+                val customerName = backStackEntry.arguments?.getString(FinDRoutes.ARG_CUSTOMER_NAME)
+                EkycCameraScreen(
+                    targetCustomerUid = customerUid,
+                    targetCustomerName = customerName,
+                    mode = EkycMode.OFFICER_ASSISTED_ENROLL,
+                    onCompleted = { internalNavController.popBackStack() },
+                    onBack = { internalNavController.popBackStack() },
                 )
             }
             composable(FinDRoutes.OFFICER_INTEREST_RATES) {
@@ -183,29 +202,5 @@ fun OfficerScaffold(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun OfficerPlaceholderScreen(
-    title: String,
-    description: String,
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center,
-        )
     }
 }

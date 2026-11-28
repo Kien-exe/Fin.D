@@ -1,6 +1,7 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { buildOtpSession, OTP_TTL_MS } from "../security/otpService";
+import { sendOtpEmail } from "../security/emailOtpSender";
 
 interface RequestOtpPayload {
     readonly txSessionId?: string;
@@ -37,6 +38,7 @@ export const requestOtp = onCall(async (request) => {
         throw new HttpsError(
             "resource-exhausted",
             "Vui lòng đợi hết phiên OTP hiện tại trước khi yêu cầu mã mới.",
+            { finDError: "OTP_RATE_LIMITED" },
         );
     }
 
@@ -45,6 +47,22 @@ export const requestOtp = onCall(async (request) => {
         ...data,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+
+    // Gửi OTP qua Email — trên Emulator/thiếu SMTP chỉ log console (xem emailOtpSender).
+    // Email lấy từ Auth token, fallback doc users/{uid}.
+    try {
+        let toEmail = (request.auth.token.email as string | undefined) ?? "";
+        if (!toEmail) {
+            const userSnap = await db.collection("users").doc(uid).get();
+            toEmail = (userSnap.data()?.email as string | undefined) ?? "";
+        }
+        if (toEmail) {
+            await sendOtpEmail({ toEmail, otpCode: code, txnId: txSessionId });
+        }
+    } catch (emailError) {
+        // Lỗi gửi email không chặn phiên OTP — log để ops theo dõi, client vẫn nhận devOtpCode trên Emulator.
+        console.error("[requestOtp] sendOtpEmail failed:", emailError);
+    }
 
     const isEmulator = process.env.FUNCTIONS_EMULATOR === "true";
     return {

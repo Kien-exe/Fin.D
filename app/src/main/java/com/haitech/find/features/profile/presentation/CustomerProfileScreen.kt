@@ -57,6 +57,7 @@ import com.haitech.find.features.profile.domain.contract.CustomerProfile
 @Composable
 fun CustomerProfileScreen(
     onLogout: () -> Unit,
+    onNavigateEkyc: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CustomerProfileViewModel = hiltViewModel(),
 ) {
@@ -77,7 +78,7 @@ fun CustomerProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item { ProfileHeader(profile) }
-                    item { EkycStatusCard(profile.ekycStatus) }
+                    item { EkycStatusCard(profile.ekycStatus, onNavigateEkyc) }
                     item {
                         if (isEditing) {
                             ProfileEditCard(
@@ -169,27 +170,37 @@ private fun ProfileHeader(profile: CustomerProfile) {
 }
 
 @Composable
-private fun EkycStatusCard(status: EkycStatus) {
+private fun EkycStatusCard(
+    status: EkycStatus,
+    onNavigateEkyc: () -> Unit,
+) {
     val visual = status.toVisual()
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = "Trạng thái eKYC", style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = visual.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = visual.color,
-            )
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = "Trạng thái eKYC", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = visual.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = visual.color,
+                )
+            }
+            if (status != EkycStatus.VERIFIED) {
+                Spacer(modifier = Modifier.height(12.dp))
+                FinDButton(
+                    text = "Chụp ảnh eKYC",
+                    onClick = onNavigateEkyc,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

@@ -98,6 +98,15 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
 
+    // CameraX (Sprint 5 Dev A — eKYC quét khuôn mặt)
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    // Firebase kéo listenablefuture bản "empty-to-avoid-conflict" → cần Guava đầy đủ cho CameraX
+    implementation("com.google.guava:guava:33.4.8-android")
+
     // Unit Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")

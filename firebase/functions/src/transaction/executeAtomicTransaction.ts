@@ -62,21 +62,39 @@ export const executeAtomicTransaction = onCall(async (request) => {
         // 2. Xác thực 2FA OTP (TTL, số lần sai, hash SHA-256, gắn đúng phiên giao dịch)
         const otpSnap = await tx.get(otpRef);
         if (!otpSnap.exists) {
-            throw new HttpsError("failed-precondition", "Phiên OTP không tồn tại hoặc đã hết hạn.");
+            throw new HttpsError(
+                "failed-precondition",
+                "Phiên OTP không tồn tại hoặc đã hết hạn.",
+                { finDError: "INVALID_OR_EXPIRED_OTP" },
+            );
         }
         const otpData = otpSnap.data()!;
         if (otpData.used || Date.now() > (otpData.expiresAtMs as number)) {
-            throw new HttpsError("failed-precondition", "Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.");
+            throw new HttpsError(
+                "failed-precondition",
+                "Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.",
+                { finDError: "INVALID_OR_EXPIRED_OTP" },
+            );
         }
         if ((otpData.attempts as number) >= OTP_MAX_ATTEMPTS) {
-            throw new HttpsError("resource-exhausted", "Nhập sai OTP quá 5 lần. Phiên OTP đã bị khóa.");
+            throw new HttpsError(
+                "resource-exhausted",
+                "Nhập sai OTP quá 5 lần. Phiên OTP đã bị khóa.",
+                { finDError: "OTP_RATE_LIMITED" },
+            );
         }
         if (otpData.txSessionId !== idempotencyKey) {
-            throw new HttpsError("failed-precondition", "Mã OTP không thuộc phiên giao dịch này.");
+            throw new HttpsError(
+                "failed-precondition",
+                "Mã OTP không thuộc phiên giao dịch này.",
+                { finDError: "INVALID_OR_EXPIRED_OTP" },
+            );
         }
         if (hashOtp(otpCode, otpData.salt as string) !== otpData.otpHash) {
             tx.update(otpRef, { attempts: admin.firestore.FieldValue.increment(1) });
-            throw new HttpsError("permission-denied", "Mã OTP không chính xác.");
+            throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
         }
 
         // 3. Kiểm tra quyền sở hữu tài khoản, trạng thái & số dư nguyên tử
@@ -103,7 +121,9 @@ export const executeAtomicTransaction = onCall(async (request) => {
             counterpartyName = "Nạp tiền vào tài khoản";
         } else {
             if (currentBalance < amount) {
-                throw new HttpsError("failed-precondition", "Số dư không đủ để thực hiện giao dịch.");
+                throw new HttpsError("failed-precondition", "Số dư không đủ để thực hiện giao dịch.", {
+                    finDError: "INSUFFICIENT_BALANCE",
+                });
             }
             newBalance = currentBalance - amount;
             direction = "DEBIT";

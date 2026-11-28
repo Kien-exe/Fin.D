@@ -3,6 +3,7 @@ package com.haitech.find.features.transaction.presentation.depositwithdraw
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.haitech.find.core.common.UiState
+import com.haitech.find.core.domain.FinDError
 import com.haitech.find.core.domain.FinDResult
 import com.haitech.find.core.domain.Money
 import com.haitech.find.core.domain.toUiMessage
@@ -52,6 +53,14 @@ class DepositWithdrawViewModel
 
         private val _isSuccess = MutableStateFlow(false)
         val isSuccess: StateFlow<Boolean> = _isSuccess.asStateFlow()
+
+        /** Toast message (FinDToastHost tự ẩn sau 3s). */
+        private val _toastMessage = MutableStateFlow<String?>(null)
+        val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
+
+        /** Mã OTP debug — CHỈ có giá trị khi function chạy trên Emulator. */
+        private val _devOtpCode = MutableStateFlow<String?>(null)
+        val devOtpCode: StateFlow<String?> = _devOtpCode.asStateFlow()
 
         private var accountId: String = ""
         private var isDeposit: Boolean = true
@@ -106,8 +115,8 @@ class DepositWithdrawViewModel
             val current = account ?: return
             val amountVnd = _amountInput.value.toLongOrNull() ?: 0L
             when {
-                amountVnd <= 0L -> {
-                    _amountError.value = "Số tiền phải lớn hơn 0 ₫"
+                amountVnd < MIN_AMOUNT_VND -> {
+                    _amountError.value = "Số tiền tối thiểu là ${MIN_AMOUNT_VND / 1_000} nghìn ₫"
                     return
                 }
                 !isDeposit && amountVnd > current.balance.amountVnd -> {
@@ -122,11 +131,12 @@ class DepositWithdrawViewModel
                     is FinDResult.Success -> {
                         _isSubmitting.value = false
                         _otpError.value = null
+                        _devOtpCode.value = result.data.devOtpCode
                         _step.value = DepositWithdrawStep.OTP
                     }
                     is FinDResult.Failure -> {
                         _isSubmitting.value = false
-                        _amountError.value = result.error.toUiMessage()
+                        showError(result.error, isOtpPhase = false)
                     }
                 }
             }
@@ -154,12 +164,14 @@ class DepositWithdrawViewModel
                     is FinDResult.Success -> {
                         _isSubmitting.value = false
                         _isSuccess.value = true
+                        _toastMessage.value = "Giao dịch thành công!"
+                        _devOtpCode.value = null
                         // Phiên mới → key mới cho giao dịch tiếp theo
                         idempotencyKey = UUID.randomUUID().toString()
                     }
                     is FinDResult.Failure -> {
                         _isSubmitting.value = false
-                        _otpError.value = result.error.toUiMessage()
+                        showError(result.error, isOtpPhase = true)
                     }
                 }
             }
@@ -170,13 +182,34 @@ class DepositWithdrawViewModel
             viewModelScope.launch {
                 _isSubmitting.value = true
                 when (val result = transactionRepository.requestOtp(idempotencyKey)) {
-                    is FinDResult.Success -> _isSubmitting.value = false
+                    is FinDResult.Success -> {
+                        _isSubmitting.value = false
+                        _devOtpCode.value = result.data.devOtpCode
+                    }
                     is FinDResult.Failure -> {
                         _isSubmitting.value = false
                         _otpError.value = result.error.toUiMessage()
                     }
                 }
             }
+        }
+
+        /** Lỗi OTP/rate-limit hiển thị trong Bottom Sheet; lỗi khác → Toast. */
+        private fun showError(
+            error: FinDError,
+            isOtpPhase: Boolean,
+        ) {
+            val isOtpError =
+                error is FinDError.InvalidOrExpiredOtp || error is FinDError.OtpRateLimited
+            when {
+                isOtpPhase && isOtpError -> _otpError.value = error.toUiMessage()
+                isOtpPhase -> _toastMessage.value = error.toUiMessage()
+                else -> _amountError.value = error.toUiMessage()
+            }
+        }
+
+        fun clearToast() {
+            _toastMessage.value = null
         }
 
         fun dismissOtp() {
@@ -187,6 +220,8 @@ class DepositWithdrawViewModel
 
         fun resetForm() {
             _isSuccess.value = false
+            _toastMessage.value = null
+            _devOtpCode.value = null
             _amountInput.value = ""
             _amountError.value = null
             _step.value = DepositWithdrawStep.FORM
@@ -194,5 +229,6 @@ class DepositWithdrawViewModel
 
         private companion object {
             const val OTP_LENGTH = 6
+            const val MIN_AMOUNT_VND = 10_000L
         }
     }

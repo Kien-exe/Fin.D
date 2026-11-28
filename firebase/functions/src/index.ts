@@ -6,6 +6,9 @@ import { updateCustomerByOfficer } from "./officer/updateCustomerByOfficer";
 import { updateInterestRate } from "./officer/updateInterestRate";
 import { requestOtp } from "./transaction/requestOtp";
 import { executeAtomicTransaction } from "./transaction/executeAtomicTransaction";
+import { initiateTransfer } from "./transfer/initiateTransfer";
+import { confirmTransfer } from "./transfer/confirmTransfer";
+import { lookupRecipient } from "./transfer/lookupRecipient";
 
 // Region Singapore — khớp FUNCTIONS_REGION trong FirebaseModule.kt (giảm latency VN)
 setGlobalOptions({ region: "asia-southeast1" });
@@ -45,4 +48,15 @@ export const createCustomerAccount = onCall(async (request) => {
 
 // Sprint 2 Dev B: quản lý khách hàng bởi Bank Officer (Custom Claims + audit_logs)
 // Sprint 3 Dev B: 2FA OTP + giao dịch nguyên tử Deposit/Withdraw + lãi suất Officer
-export { createCustomer, updateCustomerByOfficer, updateInterestRate, requestOtp, executeAtomicTransaction };
+// Sprint 4 Dev B: pipeline chuyển tiền initiateTransfer → requestOtp(txnId) → confirmTransfer
+// + tra cứu người nhận (lookupRecipient) + mô phỏng liên ngân hàng
+export {
+    createCustomer,
+    updateCustomerByOfficer,
+    updateInterestRate,
+    requestOtp,
+    executeAtomicTransaction,
+    initiateTransfer,
+    confirmTransfer,
+    lookupRecipient,
+};

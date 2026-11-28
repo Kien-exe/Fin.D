@@ -9,6 +9,8 @@ import com.haitech.find.features.transaction.domain.contract.TransactionHistoryR
 import com.haitech.find.features.transaction.domain.contract.TransactionItem
 import com.haitech.find.features.transaction.domain.contract.TransactionType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -53,6 +55,21 @@ class FakeTransactionHistoryRepositoryImpl
                 ),
             )
         }
+
+        override fun observeRecentTransactions(
+            accountId: String,
+            limit: Int,
+        ): Flow<FinDResult<List<TransactionItem>>> =
+            flow {
+                delay(300) // Giả lập độ trễ mạng
+                emit(
+                    FinDResult.Success(
+                        allTransactions
+                            .filter { it.accountId == accountId }
+                            .take(limit),
+                    ),
+                )
+            }
 
         private fun generateTransactions(): List<TransactionItem> {
             val now = System.currentTimeMillis()

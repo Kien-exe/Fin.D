@@ -79,6 +79,25 @@ service cloud.firestore {
             allow write: if false;
         }
 
+        // ---------- banks (danh sách ngân hàng hỗ trợ chuyển khoản, read-only) ----------
+        match /banks/{bankId} {
+            allow read: if isSignedIn();
+            allow write: if false;
+        }
+
+        // ---------- transfer_intents: CHỈ Admin SDK (Cloud Functions) ----------
+        // Phiên chuyển tiền chờ OTP — client không đọc/ghi trực tiếp.
+        match /transfer_intents/{intentId} {
+            allow read, write: if false;
+        }
+
+        // ---------- recent_recipients: danh bạ người nhận của chính user ----------
+        // Đọc: chủ sở hữu. Ghi: chỉ confirmTransfer (Admin SDK) — client không tự sửa.
+        match /users/{userId}/recent_recipients/{recipientId} {
+            allow read: if isOwner(userId);
+            allow write: if false;
+        }
+
         // ---------- otp_sessions & idempotency_keys: CHỈ Admin SDK (Cloud Functions) ----------
         // Client tuyệt đối không đọc/ghi — chống trộm OTP và replay idempotency key.
         match /otp_sessions/{uid} {

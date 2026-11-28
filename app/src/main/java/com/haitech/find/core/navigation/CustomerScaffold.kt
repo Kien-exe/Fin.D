@@ -16,11 +16,14 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -34,9 +37,19 @@ import com.haitech.find.features.account.presentation.AccountDashboardScreen
 import com.haitech.find.features.account.presentation.detail.CheckingDetailScreen
 import com.haitech.find.features.account.presentation.detail.MortgageDetailScreen
 import com.haitech.find.features.account.presentation.detail.SavingDetailScreen
+import com.haitech.find.features.ekyc.domain.contract.EkycMode
+import com.haitech.find.features.ekyc.presentation.EkycCameraScreen
+import com.haitech.find.features.payment.presentation.GatewayTopUpScreen
+import com.haitech.find.features.payment.presentation.GatewayTopUpViewModel
+import com.haitech.find.features.payment.presentation.PaymentResultScreen
 import com.haitech.find.features.profile.presentation.CustomerProfileScreen
+import com.haitech.find.features.transaction.domain.contract.TransactionType
 import com.haitech.find.features.transaction.presentation.depositwithdraw.DepositWithdrawScreen
 import com.haitech.find.features.transaction.presentation.history.TransactionHistoryScreen
+import com.haitech.find.features.transfer.presentation.TransferConfirmScreen
+import com.haitech.find.features.transfer.presentation.TransferReceiptScreen
+import com.haitech.find.features.transfer.presentation.TransferScreen
+import com.haitech.find.features.transfer.presentation.TransferViewModel
 
 sealed class CustomerTab(val route: String, val title: String, val icon: ImageVector) {
     data object Home : CustomerTab(FinDRoutes.CUSTOMER_HOME, "Tài khoản", Icons.Default.AccountBalance)
@@ -132,11 +145,16 @@ fun CustomerScaffold(
                 val accountId = backStackEntry.arguments?.getString(FinDRoutes.ARG_ACCOUNT_ID).orEmpty()
                 CheckingDetailScreen(
                     accountId = accountId,
-                    onNavigateDepositWithdraw = { id, isDeposit ->
-                        internalNavController.navigate(FinDRoutes.customerDepositWithdraw(id, isDeposit))
+                    onNavigateDepositWithdraw = { id, type ->
+                        internalNavController.navigate(
+                            FinDRoutes.customerDepositWithdraw(id, type == TransactionType.DEPOSIT),
+                        )
                     },
                     onNavigateHistory = { id ->
                         internalNavController.navigate(FinDRoutes.customerTxHistory(id))
+                    },
+                    onNavigateGatewayTopUp = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_GATEWAY_TOPUP)
                     },
                 )
             }
@@ -204,10 +222,58 @@ fun CustomerScaffold(
                 )
             }
             composable(FinDRoutes.CUSTOMER_TRANSFER) {
-                PlaceholderScreen(
-                    title = "Chuyển tiền & Tiện ích",
-                    description = "Tính năng thanh toán VNPay/Stripe, tiền điện, nước (Sprint 2 & 3)",
+                // ViewModel scope vào entry của tab Transfer → Confirm/Receipt dùng chung state
+                val transferEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_TRANSFER)
+                    }
+                val transferViewModel: TransferViewModel = hiltViewModel(transferEntry)
+                TransferScreen(
+                    onNavigateToConfirm = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_TRANSFER_CONFIRM)
+                    },
+                    viewModel = transferViewModel,
                 )
+            }
+            composable(FinDRoutes.CUSTOMER_TRANSFER_CONFIRM) {
+                val transferEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_TRANSFER)
+                    }
+                val transferViewModel: TransferViewModel = hiltViewModel(transferEntry)
+                TransferConfirmScreen(
+                    onNavigateToReceipt = {
+                        // Xóa Confirm (+OTP sheet) khỏi backstack — Back từ Receipt không quay lại OTP
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_TRANSFER_RECEIPT) {
+                            popUpTo(FinDRoutes.CUSTOMER_TRANSFER_CONFIRM) { inclusive = true }
+                        }
+                    },
+                    onBack = { internalNavController.popBackStack() },
+                    viewModel = transferViewModel,
+                )
+            }
+            composable(FinDRoutes.CUSTOMER_TRANSFER_RECEIPT) {
+                val transferEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_TRANSFER)
+                    }
+                val transferViewModel: TransferViewModel = hiltViewModel(transferEntry)
+                val receipt = transferViewModel.uiState.collectAsState().value.receipt
+                if (receipt != null) {
+                    TransferReceiptScreen(
+                        receipt = receipt,
+                        onDone = {
+                            transferViewModel.clearReceipt()
+                            internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
+                                popUpTo(FinDRoutes.CUSTOMER_TRANSFER) { inclusive = true }
+                            }
+                        },
+                        onNewTransfer = {
+                            transferViewModel.clearReceipt()
+                            internalNavController.popBackStack()
+                        },
+                    )
+                }
             }
             composable(FinDRoutes.CUSTOMER_MAP) {
                 PlaceholderScreen(
@@ -221,8 +287,52 @@ fun CustomerScaffold(
                     description = "Tư vấn tài chính thông minh với Quick-Action Buttons (Sprint 4)",
                 )
             }
+            composable(FinDRoutes.CUSTOMER_EKYC_CAPTURE) {
+                // Customer tự enroll — uid rỗng, ViewModel tự resolve user hiện tại
+                EkycCameraScreen(
+                    targetCustomerUid = "",
+                    targetCustomerName = null,
+                    mode = EkycMode.CUSTOMER_SELF_ENROLL,
+                    onCompleted = { internalNavController.popBackStack() },
+                    onBack = { internalNavController.popBackStack() },
+                )
+            }
+            composable(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) {
+                GatewayTopUpScreen(
+                    onPaymentFinished = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_PAYMENT_RESULT)
+                    },
+                )
+            }
+            composable(FinDRoutes.CUSTOMER_PAYMENT_RESULT) {
+                // ViewModel scope vào entry GATEWAY_TOPUP → đọc paymentResult vừa lưu
+                val topUpEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_GATEWAY_TOPUP)
+                    }
+                val topUpViewModel: GatewayTopUpViewModel = hiltViewModel(topUpEntry)
+                val result = topUpViewModel.uiState.collectAsState().value.paymentResult
+                if (result != null) {
+                    PaymentResultScreen(
+                        result = result,
+                        onDoneToHome = {
+                            topUpViewModel.clearPaymentResult()
+                            internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
+                                popUpTo(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) { inclusive = true }
+                            }
+                        },
+                        onRetryPayment = {
+                            topUpViewModel.clearPaymentResult()
+                            internalNavController.popBackStack()
+                        },
+                    )
+                }
+            }
             composable(FinDRoutes.CUSTOMER_PROFILE) {
-                CustomerProfileScreen(onLogout = onLogout)
+                CustomerProfileScreen(
+                    onLogout = onLogout,
+                    onNavigateEkyc = { internalNavController.navigate(FinDRoutes.CUSTOMER_EKYC_CAPTURE) },
+                )
             }
         }
     }

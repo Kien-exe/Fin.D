@@ -23,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haitech.find.core.designsystem.component.FinDButton
-import com.haitech.find.core.designsystem.component.FinDTextField
+import com.haitech.find.core.designsystem.component.SixDigitOtpInput
 import com.haitech.find.core.designsystem.theme.FinDNumericStyles
 import kotlinx.coroutines.delay
 
@@ -43,6 +43,7 @@ fun OtpVerificationBottomSheet(
     onResendOtp: () -> Unit,
     onConfirmOtp: (String) -> Unit,
     onDismiss: () -> Unit,
+    devOtpCode: String? = null,
 ) {
     var otpCode by remember { mutableStateOf("") }
     var remainingSeconds by remember { mutableIntStateOf(OTP_RESEND_SECONDS) }
@@ -68,13 +69,22 @@ fun OtpVerificationBottomSheet(
                 style = FinDNumericStyles.AmountMedium,
             )
 
-            FinDTextField(
-                value = otpCode,
-                onValueChange = { input ->
+            // Mã OTP debug — CHỈ hiển thị khi chạy Firebase Emulator (không có SMS thật)
+            if (devOtpCode != null) {
+                Text(
+                    text = "[Emulator] Mã OTP: $devOtpCode",
+                    style = FinDNumericStyles.MetaNumber,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+
+            SixDigitOtpInput(
+                otpValue = otpCode,
+                onOtpChange = { input ->
                     if (input.length <= OTP_CODE_LENGTH && input.all { it.isDigit() }) otpCode = input
                 },
-                label = "Nhập mã OTP 6 chữ số",
                 errorMessage = otpError,
+                enabled = remainingSeconds > 0 && !isSubmitting,
             )
 
             Row(

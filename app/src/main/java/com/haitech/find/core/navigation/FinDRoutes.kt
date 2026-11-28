@@ -12,6 +12,8 @@ object FinDRoutes {
     // Customer Sub-tabs
     const val CUSTOMER_HOME = "customer/home"
     const val CUSTOMER_TRANSFER = "customer/transfer"
+    const val CUSTOMER_TRANSFER_CONFIRM = "customer/transfer/confirm"
+    const val CUSTOMER_TRANSFER_RECEIPT = "customer/transfer/receipt"
     const val CUSTOMER_MAP = "customer/map"
     const val CUSTOMER_CHATBOT = "customer/chatbot"
     const val CUSTOMER_PROFILE = "customer/profile"
@@ -55,4 +57,20 @@ object FinDRoutes {
         accountId: String,
         isDeposit: Boolean,
     ): String = "customer/deposit/$accountId/$isDeposit"
+
+    // ---------- Sprint 5: eKYC camera + Nạp qua cổng thanh toán ----------
+    const val CUSTOMER_EKYC_CAPTURE = "customer/ekyc/capture"
+    const val CUSTOMER_GATEWAY_TOPUP = "customer/gateway_topup"
+    const val CUSTOMER_PAYMENT_RESULT = "customer/payment_result"
+
+    const val OFFICER_EKYC_CAPTURE = "officer/ekyc/capture"
+    const val ARG_CUSTOMER_UID = "customerUid"
+    const val ARG_CUSTOMER_NAME = "customerName"
+    const val OFFICER_EKYC_CAPTURE_WITH_ARGS =
+        "officer/ekyc/capture?customerUid={$ARG_CUSTOMER_UID}&customerName={$ARG_CUSTOMER_NAME}"
+
+    fun officerEkycCapture(
+        customerUid: String,
+        customerName: String,
+    ): String = "officer/ekyc/capture?customerUid=$customerUid&customerName=${java.net.URLEncoder.encode(customerName, "UTF-8")}"
 }
