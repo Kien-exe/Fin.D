@@ -29,58 +29,62 @@ fun <T> FinDStateHandler(
     modifier: Modifier = Modifier,
     onEmptyAction: (() -> Unit)? = null,
     loadingContent: @Composable () -> Unit,
-    successContent: @Composable (T) -> Unit
+    successContent: @Composable (T) -> Unit,
 ) {
     when (state) {
         is UiState.Loading -> loadingContent()
-        is UiState.Empty -> Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Inbox,
-                contentDescription = "Trống",
-                tint = TextSecondary,
-                modifier = Modifier.size(64.dp)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = state.message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                textAlign = TextAlign.Center
-            )
-            if (state.ctaLabel != null && onEmptyAction != null) {
-                Spacer(Modifier.height(20.dp))
-                FinDButton(text = state.ctaLabel, onClick = onEmptyAction)
+        is UiState.Empty ->
+            Column(
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Inbox,
+                    contentDescription = "Trống",
+                    tint = TextSecondary,
+                    modifier = Modifier.size(64.dp),
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = state.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                if (state.ctaLabel != null && onEmptyAction != null) {
+                    Spacer(Modifier.height(20.dp))
+                    FinDButton(text = state.ctaLabel, onClick = onEmptyAction)
+                }
             }
-        }
-        is UiState.Error -> Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = "Lỗi",
-                tint = ErrorRed,
-                modifier = Modifier.size(64.dp)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = state.message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(20.dp))
-            FinDButton(text = "Thử lại", onClick = onRetry)
-        }
+        is UiState.Error ->
+            Column(
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ErrorOutline,
+                    contentDescription = "Lỗi",
+                    tint = ErrorRed,
+                    modifier = Modifier.size(64.dp),
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = state.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                FinDButton(text = "Thử lại", onClick = onRetry)
+            }
         is UiState.Success -> successContent(state.data)
     }
 }

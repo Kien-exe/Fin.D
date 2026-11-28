@@ -30,21 +30,22 @@ fun FinDTopBar(
     modifier: Modifier = Modifier,
     centerAligned: Boolean = true,
     onNavigationClick: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = NavyDark,
-        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-    )
+    val colors =
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = NavyDark,
+            titleContentColor = MaterialTheme.colorScheme.onPrimary,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+        )
 
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigationClick != null) {
             IconButton(onClick = onNavigationClick) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Quay lại"
+                    contentDescription = "Quay lại",
                 )
             }
         }
@@ -56,7 +57,7 @@ fun FinDTopBar(
             navigationIcon = navigationIcon,
             actions = actions,
             colors = colors,
-            modifier = modifier
+            modifier = modifier,
         )
     } else {
         TopAppBar(
@@ -64,7 +65,7 @@ fun FinDTopBar(
             navigationIcon = navigationIcon,
             actions = actions,
             colors = colors,
-            modifier = modifier
+            modifier = modifier,
         )
     }
 }

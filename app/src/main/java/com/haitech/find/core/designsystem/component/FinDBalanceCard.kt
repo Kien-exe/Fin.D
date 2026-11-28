@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +50,7 @@ fun FinDBalanceCard(
     balance: Long,
     modifier: Modifier = Modifier,
     initialVisible: Boolean = false,
-    subtitle: String? = null
+    subtitle: String? = null,
 ) {
     var isVisible by remember { mutableStateOf(initialVisible) }
     val formatter = remember { NumberFormat.getNumberInstance(Locale("vi", "VN")) }
@@ -59,50 +58,52 @@ fun FinDBalanceCard(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(NavyDark, NavySurface)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(NavyDark, NavySurface),
+                        ),
                     )
-                )
-                .padding(20.dp)
+                    .padding(20.dp),
         ) {
             Column {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column {
                         Text(
                             text = accountTypeLabel.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldPrimary
+                            color = EmeraldPrimary,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = accountNumber,
                             style = FinDNumericStyles.MetaNumber,
-                            color = Color.White.copy(alpha = 0.8f)
+                            color = Color.White.copy(alpha = 0.8f),
                         )
                     }
 
                     IconButton(
                         onClick = { isVisible = !isVisible },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.1f))
+                        modifier =
+                            Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.1f)),
                     ) {
                         Icon(
                             imageVector = if (isVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                             contentDescription = if (isVisible) "Ẩn số dư" else "Hiện số dư",
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -112,7 +113,7 @@ fun FinDBalanceCard(
                 Text(
                     text = "Tổng số dư khả dụng",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f)
+                    color = Color.White.copy(alpha = 0.7f),
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -120,27 +121,27 @@ fun FinDBalanceCard(
                 AnimatedContent(
                     targetState = isVisible,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "balance_anim"
+                    label = "balance_anim",
                 ) { visible ->
                     if (visible) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = formatter.format(balance),
                                 style = FinDNumericStyles.HeroBalance,
-                                color = Color.White
+                                color = Color.White,
                             )
                             Text(
                                 text = " VND",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = EmeraldPrimary,
-                                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
+                                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp),
                             )
                         }
                     } else {
                         Text(
                             text = "••••••••••• VND",
                             style = FinDNumericStyles.HeroBalance,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.85f),
                         )
                     }
                 }
@@ -150,7 +151,7 @@ fun FinDBalanceCard(
                     Text(
                         text = subtitle,
                         style = FinDNumericStyles.MetaNumber,
-                        color = Color.White.copy(alpha = 0.6f)
+                        color = Color.White.copy(alpha = 0.6f),
                     )
                 }
             }

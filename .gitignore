@@ -31,5 +31,14 @@ render.experimental.xml
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
+# Firebase Admin SDK service account keys — TUYỆT ĐỐI không commit
+*service-account*.json
+serviceAccountKey.json
+
 # Android Profiling
 *.hprof
+
+node_modules/
+firebase/node_modules/
+firebase/functions/lib/
+firebase/functions/node_modules/

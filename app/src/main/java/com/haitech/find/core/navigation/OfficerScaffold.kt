@@ -1,6 +1,5 @@
 package com.haitech.find.core.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,36 +26,51 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.haitech.find.core.designsystem.component.FinDButton
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.haitech.find.core.designsystem.theme.EmeraldPrimary
 import com.haitech.find.core.designsystem.theme.NavyDark
+import com.haitech.find.features.account.presentation.officer.OfficerInterestRateScreen
+import com.haitech.find.features.officer.presentation.OfficerCustomerFormScreen
+import com.haitech.find.features.officer.presentation.OfficerHomeScreen
 
 sealed class OfficerTab(val route: String, val title: String, val icon: ImageVector) {
-    data object Customers : OfficerTab(FinDRoutes.OFFICER_CUSTOMERS, "Khách hàng", Icons.Default.People)
+    data object Customers : OfficerTab(FinDRoutes.OFFICER_HOME, "Khách hàng", Icons.Default.People)
+
     data object EkycQueue : OfficerTab(FinDRoutes.OFFICER_EKYC_QUEUE, "Duyệt eKYC", Icons.Default.VerifiedUser)
+
     data object InterestRates : OfficerTab(FinDRoutes.OFFICER_INTEREST_RATES, "Lãi suất", Icons.Default.Percent)
 }
 
+/**
+ * OfficerScaffold — TopAppBar + Bottom Navigation + Nested NavHost riêng cho role Bank Officer.
+ *
+ * Sở hữu [rememberNavController] nội bộ: giữ backstack cho các màn con (Tạo/Sửa khách hàng),
+ * đảm bảo RBAC tầng Navigation tách biệt hoàn toàn với luồng Customer.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfficerScaffold(
     onLogout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    var selectedTab by remember { mutableStateOf<OfficerTab>(OfficerTab.Customers) }
-    val tabs = listOf(
-        OfficerTab.Customers,
-        OfficerTab.EkycQueue,
-        OfficerTab.InterestRates
-    )
+    val internalNavController = rememberNavController()
+    val tabs =
+        listOf(
+            OfficerTab.Customers,
+            OfficerTab.EkycQueue,
+            OfficerTab.InterestRates,
+        )
+    val currentRoute = internalNavController.currentBackStackEntryAsState().value?.destination?.route
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -68,12 +82,12 @@ fun OfficerScaffold(
                             imageVector = Icons.Default.Badge,
                             contentDescription = null,
                             tint = EmeraldPrimary,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(24.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "Fin.D Officer Portal",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
                 },
@@ -82,65 +96,91 @@ fun OfficerScaffold(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = "Đăng xuất",
-                            tint = MaterialTheme.colorScheme.onPrimary
+                            tint = MaterialTheme.colorScheme.onPrimary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = NavyDark,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = NavyDark,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
             )
         },
         bottomBar = {
             NavigationBar(
                 containerColor = NavyDark,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
                 tabs.forEach { tab ->
-                    val isSelected = selectedTab == tab
                     NavigationBarItem(
-                        selected = isSelected,
-                        onClick = { selectedTab = tab },
+                        selected = currentRoute == tab.route,
+                        onClick = {
+                            internalNavController.navigate(tab.route) {
+                                popUpTo(FinDRoutes.OFFICER_HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         icon = { Icon(tab.icon, contentDescription = tab.title) },
                         label = { Text(tab.title) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = NavyDark,
-                            selectedTextColor = EmeraldPrimary,
-                            indicatorColor = EmeraldPrimary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                            unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
-                        )
+                        colors =
+                            NavigationBarItemDefaults.colors(
+                                selectedIconColor = NavyDark,
+                                selectedTextColor = EmeraldPrimary,
+                                indicatorColor = EmeraldPrimary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                                unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                            ),
                     )
                 }
             }
-        }
+        },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        NavHost(
+            navController = internalNavController,
+            startDestination = FinDRoutes.OFFICER_HOME,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
-            when (selectedTab) {
-                is OfficerTab.Customers -> {
-                    OfficerPlaceholderScreen(
-                        title = "Quản lý Khách hàng & Tài khoản",
-                        description = "Data Table (Sticky Header, Truncation Tooltip, Bulk Checkbox) tạo tài khoản mới, chỉnh sửa thông tin theo yêu cầu."
-                    )
-                }
-                is OfficerTab.EkycQueue -> {
-                    OfficerPlaceholderScreen(
-                        title = "Hàng đợi xác thực eKYC",
-                        description = "Kiểm tra khuôn mặt, đối soát ảnh CCCD và phê duyệt các yêu cầu hạn mức cao."
-                    )
-                }
-                is OfficerTab.InterestRates -> {
-                    OfficerPlaceholderScreen(
-                        title = "Điều chỉnh Lãi suất Tiết kiệm",
-                        description = "Cập nhật % lãi suất cho tài khoản Saving toàn hệ thống theo chu kỳ."
-                    )
-                }
+            composable(FinDRoutes.OFFICER_HOME) {
+                OfficerHomeScreen(
+                    onCreateCustomer = { internalNavController.navigate(FinDRoutes.OFFICER_CREATE_CUSTOMER) },
+                    onEditCustomer = { customerId ->
+                        internalNavController.navigate(FinDRoutes.officerEditCustomer(customerId))
+                    },
+                )
+            }
+            composable(FinDRoutes.OFFICER_EKYC_QUEUE) {
+                OfficerPlaceholderScreen(
+                    title = "Hàng đợi xác thực eKYC",
+                    description = "Kiểm tra khuôn mặt, đối soát ảnh CCCD và phê duyệt các yêu cầu hạn mức cao.",
+                )
+            }
+            composable(FinDRoutes.OFFICER_INTEREST_RATES) {
+                OfficerInterestRateScreen()
+            }
+            composable(FinDRoutes.OFFICER_CREATE_CUSTOMER) {
+                OfficerCustomerFormScreen(
+                    customerId = null,
+                    onBack = { internalNavController.popBackStack() },
+                )
+            }
+            composable(
+                route = FinDRoutes.OFFICER_EDIT_CUSTOMER,
+                arguments =
+                    listOf(
+                        navArgument(FinDRoutes.ARG_CUSTOMER_ID) { type = NavType.StringType },
+                    ),
+            ) { backStackEntry ->
+                val customerId = backStackEntry.arguments?.getString(FinDRoutes.ARG_CUSTOMER_ID)
+                OfficerCustomerFormScreen(
+                    customerId = customerId,
+                    onBack = { internalNavController.popBackStack() },
+                )
             }
         }
     }
@@ -149,14 +189,15 @@ fun OfficerScaffold(
 @Composable
 private fun OfficerPlaceholderScreen(
     title: String,
-    description: String
+    description: String,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text = title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(8.dp))
@@ -164,7 +205,7 @@ private fun OfficerPlaceholderScreen(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
     }
 }

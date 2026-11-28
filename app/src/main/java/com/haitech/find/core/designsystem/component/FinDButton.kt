@@ -29,10 +29,11 @@ fun FinDButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     isLoading: Boolean = false,
-    colors: ButtonColors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
-    )
+    colors: ButtonColors =
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -40,7 +41,7 @@ fun FinDButton(
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled && !isLoading) 0.95f else 1f,
         animationSpec = tween(durationMillis = 150),
-        label = "btn_scale"
+        label = "btn_scale",
     )
 
     var lastClickTime by remember { mutableLongStateOf(0L) }
@@ -58,13 +59,14 @@ fun FinDButton(
         interactionSource = interactionSource,
         colors = colors,
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier
-            .height(52.dp)
-            .scale(scale)
+        modifier =
+            modifier
+                .height(52.dp)
+                .scale(scale),
     ) {
         Text(
             text = if (isLoading) "Đang xử lý..." else text,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }

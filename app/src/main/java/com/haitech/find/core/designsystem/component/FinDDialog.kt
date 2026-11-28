@@ -47,55 +47,60 @@ fun FinDDialog(
     modifier: Modifier = Modifier,
     confirmText: String = "Xác nhận",
     dismissText: String? = "Huỷ",
-    isDangerous: Boolean = false
+    isDangerous: Boolean = false,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         AnimatedVisibility(
             visible = true,
-            enter = fadeIn(tween(200)) + scaleIn(
-                initialScale = 0.92f,
-                animationSpec = tween(200)
-            ),
-            exit = fadeOut(tween(200)) + scaleOut(
-                targetScale = 0.92f,
-                animationSpec = tween(200)
-            )
+            enter =
+                fadeIn(tween(200)) +
+                    scaleIn(
+                        initialScale = 0.92f,
+                        animationSpec = tween(200),
+                    ),
+            exit =
+                fadeOut(tween(200)) +
+                    scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = tween(200),
+                    ),
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp)
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(24.dp),
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (dismissText != null) {
                             TextButton(onClick = onDismiss) {
                                 Text(
                                     text = dismissText,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
@@ -103,17 +108,18 @@ fun FinDDialog(
                         FinDButton(
                             text = confirmText,
                             onClick = onConfirm,
-                            colors = if (isDangerous) {
-                                androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                )
-                            } else {
-                                androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
+                            colors =
+                                if (isDangerous) {
+                                    androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                    )
+                                } else {
+                                    androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                },
                         )
                     }
                 }

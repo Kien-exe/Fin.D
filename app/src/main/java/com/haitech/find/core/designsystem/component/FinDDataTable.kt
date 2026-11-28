@@ -43,7 +43,7 @@ import com.haitech.find.core.designsystem.theme.SlateBackground
 data class FinDColumn<T>(
     val header: String,
     val width: Dp = 140.dp,
-    val content: @Composable RowScope.(T) -> Unit
+    val content: @Composable RowScope.(T) -> Unit,
 )
 
 @Composable
@@ -54,7 +54,7 @@ fun <T> FinDDataTable(
     modifier: Modifier = Modifier,
     selectedKeys: Set<String> = emptySet(),
     onSelectionChange: ((Set<String>) -> Unit)? = null,
-    showCheckbox: Boolean = true
+    showCheckbox: Boolean = true,
 ) {
     val scrollState = rememberScrollState()
     val allSelected = rows.isNotEmpty() && selectedKeys.size == rows.size
@@ -62,12 +62,13 @@ fun <T> FinDDataTable(
     Column(modifier = modifier) {
         // Sticky Header
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState)
-                .background(NavyDark)
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(scrollState)
+                    .background(NavyDark)
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showCheckbox && onSelectionChange != null) {
                 Checkbox(
@@ -79,25 +80,27 @@ fun <T> FinDDataTable(
                             onSelectionChange(emptySet())
                         }
                     },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = EmeraldPrimary,
-                        uncheckedColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                        checkmarkColor = NavyDark
-                    )
+                    colors =
+                        CheckboxDefaults.colors(
+                            checkedColor = EmeraldPrimary,
+                            uncheckedColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                            checkmarkColor = NavyDark,
+                        ),
                 )
             }
             columns.forEach { column ->
                 Box(
-                    modifier = Modifier
-                        .width(column.width)
-                        .padding(horizontal = 8.dp)
+                    modifier =
+                        Modifier
+                            .width(column.width)
+                            .padding(horizontal = 8.dp),
                 ) {
                     Text(
                         text = column.header,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -112,38 +115,45 @@ fun <T> FinDDataTable(
                 val isSelected = key in selectedKeys
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(scrollState)
-                        .background(
-                            if (isSelected) EmeraldPrimary.copy(alpha = 0.08f)
-                            else SlateBackground
-                        )
-                        .padding(vertical = 10.dp, horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(scrollState)
+                            .background(
+                                if (isSelected) {
+                                    EmeraldPrimary.copy(alpha = 0.08f)
+                                } else {
+                                    SlateBackground
+                                },
+                            )
+                            .padding(vertical = 10.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (showCheckbox && onSelectionChange != null) {
                         Checkbox(
                             checked = isSelected,
                             onCheckedChange = { checked ->
-                                val newSet = if (checked) {
-                                    selectedKeys + key
-                                } else {
-                                    selectedKeys - key
-                                }
+                                val newSet =
+                                    if (checked) {
+                                        selectedKeys + key
+                                    } else {
+                                        selectedKeys - key
+                                    }
                                 onSelectionChange(newSet)
                             },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = EmeraldPrimary,
-                                checkmarkColor = NavyDark
-                            )
+                            colors =
+                                CheckboxDefaults.colors(
+                                    checkedColor = EmeraldPrimary,
+                                    checkmarkColor = NavyDark,
+                                ),
                         )
                     }
                     columns.forEach { column ->
                         Box(
-                            modifier = Modifier
-                                .width(column.width)
-                                .padding(horizontal = 8.dp)
+                            modifier =
+                                Modifier
+                                    .width(column.width)
+                                    .padding(horizontal = 8.dp),
                         ) {
                             column.content(this@Row, row)
                         }
@@ -164,17 +174,18 @@ fun <T> FinDDataTable(
 fun FinDTableCell(
     text: String,
     modifier: Modifier = Modifier,
-    isNumeric: Boolean = false
+    isNumeric: Boolean = false,
 ) {
     Text(
         text = text,
-        style = if (isNumeric) {
-            com.haitech.find.core.designsystem.theme.FinDNumericStyles.BodyNumber
-        } else {
-            MaterialTheme.typography.bodyMedium
-        },
+        style =
+            if (isNumeric) {
+                com.haitech.find.core.designsystem.theme.FinDNumericStyles.BodyNumber
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
+        modifier = modifier,
     )
 }

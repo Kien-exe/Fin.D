@@ -6,7 +6,6 @@ import java.text.NumberFormat
 import java.util.Locale
 
 class FinDNumericFormattingTest {
-
     private val formatter = NumberFormat.getNumberInstance(Locale("vi", "VN"))
 
     @Test

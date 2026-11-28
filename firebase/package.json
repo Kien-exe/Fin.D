@@ -1,0 +1,13 @@
+{
+    "name": "find-firebase-tools",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Workspace scripts cho Firebase Emulator (seed, tooling). Functions nằm ở ./functions.",
+    "dependencies": {
+        "firebase-admin": "^12.7.0"
+    },
+    "devDependencies": {
+        "ts-node": "^10.9.2",
+        "typescript": "^5.6.3"
+    }
+}

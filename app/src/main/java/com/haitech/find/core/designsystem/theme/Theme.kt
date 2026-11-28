@@ -11,46 +11,48 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val LightColorScheme = lightColorScheme(
-    primary = NavyDark,
-    onPrimary = CardBackground,
-    primaryContainer = NavySurface,
-    onPrimaryContainer = CardBackground,
-    secondary = EmeraldPrimary,
-    onSecondary = CardBackground,
-    secondaryContainer = EmeraldLight,
-    onSecondaryContainer = NavyDark,
-    background = SlateBackground,
-    onBackground = TextPrimary,
-    surface = CardBackground,
-    onSurface = TextPrimary,
-    error = ErrorRed,
-    onError = CardBackground,
-    errorContainer = ErrorRedLight,
-    onErrorContainer = ErrorRed,
-    outline = DividerColor
-)
+private val LightColorScheme =
+    lightColorScheme(
+        primary = NavyDark,
+        onPrimary = CardBackground,
+        primaryContainer = NavySurface,
+        onPrimaryContainer = CardBackground,
+        secondary = EmeraldPrimary,
+        onSecondary = CardBackground,
+        secondaryContainer = EmeraldLight,
+        onSecondaryContainer = NavyDark,
+        background = SlateBackground,
+        onBackground = TextPrimary,
+        surface = CardBackground,
+        onSurface = TextPrimary,
+        error = ErrorRed,
+        onError = CardBackground,
+        errorContainer = ErrorRedLight,
+        onErrorContainer = ErrorRed,
+        outline = DividerColor,
+    )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = EmeraldPrimary,
-    onPrimary = NavyDark,
-    primaryContainer = NavySurface,
-    onPrimaryContainer = CardBackground,
-    secondary = EmeraldLight,
-    onSecondary = NavyDark,
-    background = NavyDark,
-    onBackground = SlateBackground,
-    surface = NavySurface,
-    onSurface = SlateBackground,
-    error = ErrorRed,
-    onError = CardBackground,
-    outline = NavyLight
-)
+private val DarkColorScheme =
+    darkColorScheme(
+        primary = EmeraldPrimary,
+        onPrimary = NavyDark,
+        primaryContainer = NavySurface,
+        onPrimaryContainer = CardBackground,
+        secondary = EmeraldLight,
+        onSecondary = NavyDark,
+        background = NavyDark,
+        onBackground = SlateBackground,
+        surface = NavySurface,
+        onSurface = SlateBackground,
+        error = ErrorRed,
+        onError = CardBackground,
+        outline = NavyLight,
+    )
 
 @Composable
 fun FinDTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val view = LocalView.current
@@ -67,6 +69,6 @@ fun FinDTheme(
         colorScheme = colorScheme,
         typography = FinDTypography,
         shapes = FinDShapes,
-        content = content
+        content = content,
     )
 }

@@ -19,7 +19,7 @@ import com.haitech.find.core.designsystem.theme.NavyDark
 data class FinDNavItem(
     val route: String,
     val title: String,
-    val icon: ImageVector
+    val icon: ImageVector,
 )
 
 @Composable
@@ -27,12 +27,12 @@ fun FinDBottomNavBar(
     items: List<FinDNavItem>,
     selectedRoute: String,
     onItemSelected: (FinDNavItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     NavigationBar(
         containerColor = NavyDark,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier
+        modifier = modifier,
     ) {
         items.forEach { item ->
             val isSelected = item.route == selectedRoute
@@ -41,13 +41,14 @@ fun FinDBottomNavBar(
                 onClick = { onItemSelected(item) },
                 icon = { Icon(item.icon, contentDescription = item.title) },
                 label = { Text(item.title, style = MaterialTheme.typography.labelSmall) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = NavyDark,
-                    selectedTextColor = EmeraldPrimary,
-                    indicatorColor = EmeraldPrimary,
-                    unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                    unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
-                )
+                colors =
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = NavyDark,
+                        selectedTextColor = EmeraldPrimary,
+                        indicatorColor = EmeraldPrimary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                        unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                    ),
             )
         }
     }

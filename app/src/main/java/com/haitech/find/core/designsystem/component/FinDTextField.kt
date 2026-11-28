@@ -33,7 +33,7 @@ fun FinDTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    trailingIcon: @Composable (() -> Unit)? = null
+    trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     val shakeOffset = remember { Animatable(0f) }
 
@@ -47,7 +47,7 @@ fun FinDTextField(
     }
 
     Column(
-        modifier = modifier.offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
+        modifier = modifier.offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
     ) {
         OutlinedTextField(
             value = value,
@@ -61,14 +61,14 @@ fun FinDTextField(
             keyboardActions = keyboardActions,
             trailingIcon = trailingIcon,
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
         if (errorMessage != null) {
             Text(
                 text = errorMessage,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
     }

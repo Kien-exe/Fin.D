@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Fin.D — Cloud Storage Security Rules v1
+// Chỉ quản lý ảnh eKYC tại ekyc/{userId}/...
+service firebase.storage {
+    match /b/{bucket}/o {
+
+        function isSignedIn() {
+            return request.auth != null;
+        }
+
+        function isBankOfficer() {
+            return isSignedIn()
+                && request.auth.token.role == 'BANK_OFFICER';
+        }
+
+        function isEkycImage() {
+            return request.resource.contentType.matches('image/(jpeg|png)')
+                && request.resource.size < 5 * 1024 * 1024;
+        }
+
+        // ekyc/{userId}/{file}
+        match /ekyc/{userId}/{fileName} {
+            // Customer chỉ đụng đúng thư mục của mình; Officer đọc để duyệt.
+            allow read: if isSignedIn()
+                && (request.auth.uid == userId || isBankOfficer());
+
+            // Chỉ chủ tài khoản upload ảnh mới; không cho ghi đè/xóa file đã có.
+            allow create: if isSignedIn()
+                && request.auth.uid == userId
+                && isEkycImage();
+
+            allow update, delete: if false;
+        }
+
+        // Mặc định: từ chối tất cả path khác.
+        match /{allPaths=**} {
+            allow read, write: if false;
+        }
+    }
+}

@@ -1,0 +1,80 @@
+build:
+  # Sprint 1 DoD: bắt buộc pass 100% — bất kỳ vi phạm nào cũng fail build
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+  checkExhaustiveness: false
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 60
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    active: true
+    functionThreshold: 8
+    constructorThreshold: 8
+    # UI composables thường nhận nhiều tham số điều khiển giao diện
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 25
+    thresholdInClasses: 25
+    thresholdInInterfaces: 25
+    ignoreAnnotatedFunctions: ['Composable']
+  ComplexCondition:
+    active: true
+    threshold: 4
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 20
+    ignoreAnnotated: ['Composable']
+
+style:
+  active: true
+  # Tiền tệ / kích thước dp / màu hex là "magic number" hợp lệ trong design system
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: true
+    maxLineLength: 140
+    excludePackageStatements: true
+    excludeImportStatements: true
+    excludeCommentStatements: true
+  UnusedPrivateMember:
+    active: true
+    ignoreAnnotated: ['Composable']
+  UnusedPrivateProperty:
+    active: true
+  ReturnCount:
+    active: true
+    max: 5
+  ForbiddenComment:
+    active: false
+  WildcardImport:
+    active: true
+  ThrowsCount:
+    active: true
+    max: 4
+  SafeCast:
+    active: true
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    active: false
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][_A-Za-z0-9]*'
+  ClassNaming:
+    active: true
+  EnumNaming:
+    active: true
+  VariableNaming:
+    active: true

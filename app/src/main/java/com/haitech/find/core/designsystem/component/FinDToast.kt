@@ -6,10 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,17 +51,17 @@ import kotlinx.coroutines.delay
 enum class ToastType(
     val icon: ImageVector,
     val iconTint: Color,
-    val backgroundColor: Color
+    val backgroundColor: Color,
 ) {
     SUCCESS(Icons.Outlined.CheckCircle, SuccessGreen, ToastSuccessBg),
     ERROR(Icons.Outlined.ErrorOutline, ErrorRed, ToastErrorBg),
-    WARNING(Icons.Outlined.Warning, WarningAmber, ToastWarningBg)
+    WARNING(Icons.Outlined.Warning, WarningAmber, ToastWarningBg),
 }
 
 data class ToastData(
     val message: String,
     val type: ToastType = ToastType.SUCCESS,
-    val durationMs: Long = 3000L
+    val durationMs: Long = 3000L,
 )
 
 /**
@@ -74,7 +72,7 @@ data class ToastData(
 fun FinDToastHost(
     toastData: ToastData?,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var isVisible by remember { mutableStateOf(false) }
 
@@ -90,45 +88,49 @@ fun FinDToastHost(
 
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopCenter,
     ) {
         AnimatedVisibility(
             visible = isVisible && toastData != null,
-            enter = slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = tween(250)
-            ) + fadeIn(tween(250)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = tween(250)
-            ) + fadeOut(tween(250))
+            enter =
+                slideInVertically(
+                    initialOffsetY = { -it },
+                    animationSpec = tween(250),
+                ) + fadeIn(tween(250)),
+            exit =
+                slideOutVertically(
+                    targetOffsetY = { -it },
+                    animationSpec = tween(250),
+                ) + fadeOut(tween(250)),
         ) {
             toastData?.let { data ->
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = data.type.backgroundColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Start
+                        horizontalArrangement = Arrangement.Start,
                     ) {
                         Icon(
                             imageVector = data.type.icon,
                             contentDescription = null,
                             tint = data.type.iconTint,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(22.dp),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = data.message,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }

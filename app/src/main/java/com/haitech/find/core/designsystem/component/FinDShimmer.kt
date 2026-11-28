@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,7 +32,7 @@ import com.haitech.find.core.designsystem.theme.ShimmerHighlight
 @Composable
 fun FinDShimmer(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(12.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     ShimmerBox(modifier = modifier, shape = shape)
 }
@@ -41,24 +40,26 @@ fun FinDShimmer(
 @Composable
 fun ShimmerBox(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(12.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing)),
-        label = "shimmer_x"
+        label = "shimmer_x",
     )
-    val brush = Brush.linearGradient(
-        colors = listOf(ShimmerBase, ShimmerHighlight, ShimmerBase),
-        start = Offset(translateAnim - 300f, 0f),
-        end = Offset(translateAnim, 0f)
-    )
+    val brush =
+        Brush.linearGradient(
+            colors = listOf(ShimmerBase, ShimmerHighlight, ShimmerBase),
+            start = Offset(translateAnim - 300f, 0f),
+            end = Offset(translateAnim, 0f),
+        )
     Box(
-        modifier = modifier
-            .clip(shape)
-            .background(brush)
+        modifier =
+            modifier
+                .clip(shape)
+                .background(brush),
     )
 }
 
@@ -67,12 +68,12 @@ fun ShimmerAccountCard(modifier: Modifier = Modifier) {
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column {
                     ShimmerBox(modifier = Modifier.size(width = 80.dp, height = 14.dp))
@@ -81,7 +82,7 @@ fun ShimmerAccountCard(modifier: Modifier = Modifier) {
                 }
                 ShimmerBox(
                     modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(18.dp),
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))

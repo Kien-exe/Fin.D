@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Fin.D — Firestore Security Rules v2 (Sprint 2 Dev B)
+// RBAC đọc trực tiếp từ Custom Claim trong JWT: request.auth.token.role
+// (0 lượt Firestore read, chống giả mạo phía client).
+// Nguyên tắc vàng:
+//  - Client KHÔNG BAO GIỜ được ghi `balance` của accounts (chỉ Cloud Functions/Admin SDK).
+//  - Client KHÔNG BAO GIỜ ghi trực tiếp vào transactions (chỉ đọc; ghi qua Cloud Functions).
+//  - Customer không được tự sửa `role` / `ekycStatus` của chính mình.
+//  - audit_logs là append-only từ phía Server — client cấm mọi ghi.
+service cloud.firestore {
+    match /databases/{database}/documents {
+
+        // ---------- Helpers ----------
+        function isSignedIn() {
+            return request.auth != null;
+        }
+
+        function isOfficer() {
+            return isSignedIn() && request.auth.token.role == 'BANK_OFFICER';
+        }
+
+        function isOwner(userId) {
+            return isSignedIn() && request.auth.uid == userId;
+        }
+
+        // ---------- users ----------
+        match /users/{userId} {
+            // Đọc: chính mình, hoặc Bank Officer đọc để quản lý Customer.
+            allow read: if isOwner(userId) || isOfficer();
+
+            // Tạo/xóa: bắt buộc qua Cloud Function createCustomer (có set claims + audit).
+            allow create, delete: if false;
+
+            // Sửa: chính chủ không được đổi role / ekycStatus / uid / createdByOfficerId.
+            // Officer sửa customer phải qua updateCustomerByOfficer (có audit_logs).
+            allow update: if isOwner(userId)
+                && !request.resource.data.diff(resource.data).affectedKeys()
+                    .hasAny(['role', 'ekycStatus', 'uid', 'createdByOfficerId']);
+        }
+
+        // ---------- audit_logs: bất biến, append-only phía Server ----------
+        match /audit_logs/{logId} {
+            allow read: if isOfficer();
+            allow write: if false;
+        }
+
+        // ---------- accounts ----------
+        match /accounts/{accountNumber} {
+            // Đọc: chủ tài khoản, hoặc Bank Officer.
+            allow read: if isOfficer()
+                || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+            // Tạo/sửa/xóa: CHỈ Cloud Functions/Admin SDK (executeAtomicTransaction,
+            // updateInterestRate). Số dư, lãi suất và mọi field tài chính chỉ đổi
+            // phía server — client tuyệt đối không ghi trực tiếp.
+            allow write: if false;
+        }
+
+        // ---------- transactions: append-only phía Server ----------
+        match /transactions/{txId} {
+            // Đọc: chủ giao dịch, hoặc Bank Officer.
+            allow read: if isOfficer()
+                || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+            // Ghi: cấm trực tiếp từ mọi client — chỉ Cloud Functions executeAtomicTransaction.
+            allow create, update, delete: if false;
+        }
+
+        // ---------- branches (read-only cho user đã đăng nhập) ----------
+        match /branches/{branchId} {
+            allow read: if isSignedIn();
+            allow write: if false;
+        }
+
+        // ---------- interest_rates (bảng niêm yết, read-only) ----------
+        match /interest_rates/{rateId} {
+            allow read: if isSignedIn();
+            allow write: if false;
+        }
+
+        // ---------- otp_sessions & idempotency_keys: CHỈ Admin SDK (Cloud Functions) ----------
+        // Client tuyệt đối không đọc/ghi — chống trộm OTP và replay idempotency key.
+        match /otp_sessions/{uid} {
+            allow read, write: if false;
+        }
+        match /idempotency_keys/{key} {
+            allow read, write: if false;
+        }
+
+        // ---------- Mặc định: từ chối tất cả ----------
+        match /{document=**} {
+            allow read, write: if false;
+        }
+    }
+}

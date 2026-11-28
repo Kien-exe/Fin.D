@@ -1,0 +1,48 @@
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { setGlobalOptions } from "firebase-functions/v2";
+import { requireBankOfficer } from "./middleware/verifyOfficer";
+import { createCustomer } from "./officer/createCustomer";
+import { updateCustomerByOfficer } from "./officer/updateCustomerByOfficer";
+import { updateInterestRate } from "./officer/updateInterestRate";
+import { requestOtp } from "./transaction/requestOtp";
+import { executeAtomicTransaction } from "./transaction/executeAtomicTransaction";
+
+// Region Singapore — khớp FUNCTIONS_REGION trong FirebaseModule.kt (giảm latency VN)
+setGlobalOptions({ region: "asia-southeast1" });
+
+/**
+ * Hàm mẫu kiểm tra sức khỏe hệ thống.
+ * Trả về projectId + timestamp để xác nhận Functions + Admin SDK đã kết nối đúng project.
+ */
+export const healthCheck = onCall(async (_request) => {
+    return {
+        status: "ok",
+        projectId: process.env.GCLOUD_PROJECT ?? "find-353a4",
+        timestamp: Date.now(),
+    };
+});
+
+/**
+ * TODO: Bank Officer mở tài khoản cho Customer.
+ * - RBAC: chỉ cho phép caller có role == BANK_OFFICER.
+ * - Ghi vào accounts/{accountNumber} với balance dạng integer VND.
+ */
+export const createCustomerAccount = onCall(async (request) => {
+    requireBankOfficer(request);
+    const payload = request.data as {
+        readonly ownerId?: string;
+        readonly accountNumber?: string;
+        readonly type?: "CHECKING" | "SAVING" | "MORTGAGE";
+        readonly initialBalanceVnd?: number;
+        readonly interestRatePercent?: number;
+    };
+    if (!payload?.ownerId || !payload.accountNumber || !payload.type) {
+        throw new HttpsError("invalid-argument", "Payload mở tài khoản không hợp lệ");
+    }
+    // TODO: validate accountNumber, sinh doc accounts/{accountNumber}, balance integer VND
+    throw new HttpsError("unimplemented", "createCustomerAccount chưa triển khai");
+});
+
+// Sprint 2 Dev B: quản lý khách hàng bởi Bank Officer (Custom Claims + audit_logs)
+// Sprint 3 Dev B: 2FA OTP + giao dịch nguyên tử Deposit/Withdraw + lãi suất Officer
+export { createCustomer, updateCustomerByOfficer, updateInterestRate, requestOtp, executeAtomicTransaction };
