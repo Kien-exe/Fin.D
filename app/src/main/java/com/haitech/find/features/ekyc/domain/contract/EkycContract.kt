@@ -29,8 +29,18 @@ data class EkycQueueItem(
 data class EkycSubmission(
     val targetCustomerUid: String,
     val mode: EkycMode,
-    val imageBytes: ByteArray,
+    // Ảnh mặt JPEG đã nén Base64 (<=480px, quality 65%, <250KB) — an toàn cho Firestore 1MB
+    val faceImageBase64: String,
+    // Embedding 192 chiều từ MobileFaceNet (đã L2-normalize) — bắt buộc cho enroll
+    val embedding: List<Float>,
     val passedLivenessSteps: List<LivenessStep>,
+)
+
+/** Kết quả verifyHighValueFace: token dùng 1 lần (TTL ~3 phút) cho initiateTransfer. */
+data class FaceVerifyResult(
+    val faceVerifyToken: String,
+    val expiresAtEpochMs: Long,
+    val similarityScore: Float,
 )
 
 interface EkycRepository {
@@ -39,4 +49,10 @@ interface EkycRepository {
     suspend fun submitFaceVerification(submission: EkycSubmission): FinDResult<EkycStatus>
 
     suspend fun approveCustomersEkyc(customerUids: List<String>): FinDResult<Unit>
+
+    /**
+     * Xác thực khuôn mặt cho GD giá trị cao: gửi probe embedding (192 chiều,
+     * đã normalize), server so Cosine Similarity rồi cấp [FaceVerifyResult].
+     */
+    suspend fun verifyHighValueFace(probeEmbedding: List<Float>): FinDResult<FaceVerifyResult>
 }

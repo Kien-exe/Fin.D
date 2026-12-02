@@ -16,18 +16,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.haitech.find.core.designsystem.theme.ShimmerBase
-import com.haitech.find.core.designsystem.theme.ShimmerHighlight
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 
 @Composable
 fun FinDShimmer(
@@ -42,6 +41,7 @@ fun ShimmerBox(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
+    val finD = LocalFinDColors.current
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
@@ -49,9 +49,10 @@ fun ShimmerBox(
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing)),
         label = "shimmer_x",
     )
+    val shimmerHighlight = finD.text.copy(alpha = 0.08f)
     val brush =
         Brush.linearGradient(
-            colors = listOf(ShimmerBase, ShimmerHighlight, ShimmerBase),
+            colors = listOf(finD.surfaceAlt, shimmerHighlight, finD.surfaceAlt),
             start = Offset(translateAnim - 300f, 0f),
             end = Offset(translateAnim, 0f),
         )
@@ -65,10 +66,19 @@ fun ShimmerBox(
 
 @Composable
 fun ShimmerAccountCard(modifier: Modifier = Modifier) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        modifier = modifier.fillMaxWidth(),
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.HeroCard,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                ),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -82,7 +92,7 @@ fun ShimmerAccountCard(modifier: Modifier = Modifier) {
                 }
                 ShimmerBox(
                     modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(FinDRadii.CardSmall),
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))

@@ -13,6 +13,8 @@ interface InitiateTransferPayload {
     readonly bankCode?: string; // "FIND" nội bộ, hoặc "VCB", "BIDV"... liên NH
     readonly amount?: number;
     readonly note?: string;
+    // Bắt buộc khi amount >= 20tr: token từ verifyHighValueFace (TTL 3 phút, dùng 1 lần)
+    readonly faceVerifyToken?: string;
 }
 
 interface InitiateTransferResult {
@@ -36,7 +38,7 @@ export const initiateTransfer = onCall<InitiateTransferPayload>(
         }
 
         const uid = request.auth.uid;
-        const { fromAccountId, toAccountNumber, bankCode, amount, note } = request.data ?? {};
+        const { fromAccountId, toAccountNumber, bankCode, amount, note, faceVerifyToken } = request.data ?? {};
         const cleanToAcc = (toAccountNumber ?? "").replace(/\s+/g, "");
         const normalizedBankCode = (bankCode ?? "").trim().toUpperCase();
         const isInternal = normalizedBankCode === INTERNAL_BANK_CODE;
@@ -58,6 +60,39 @@ export const initiateTransfer = onCall<InitiateTransferPayload>(
         if ((amount as number) >= HIGH_VALUE_EKYC_THRESHOLD_VND && userSnap.data()!.ekycStatus !== "VERIFIED") {
             throw new HttpsError("failed-precondition", "Giao dịch từ 20.000.000 ₫ yêu cầu xác thực eKYC.", {
                 finDError: "EKYC_REQUIRED",
+            });
+        }
+
+        // 1b. GD giá trị cao: bắt buộc faceVerifyToken hợp lệ (verifyHighValueFace,
+        // TTL 3 phút, dùng đúng 1 lần — đánh dấu used ngay để chống replay).
+        if ((amount as number) >= HIGH_VALUE_EKYC_THRESHOLD_VND) {
+            if (!faceVerifyToken) {
+                throw new HttpsError(
+                    "failed-precondition",
+                    "Giao dịch từ 20.000.000 ₫ yêu cầu xác thực khuôn mặt.",
+                    { finDError: "FACE_VERIFY_REQUIRED" },
+                );
+            }
+            const faceSessionRef = db.collection("face_verify_sessions").doc(faceVerifyToken);
+            await db.runTransaction(async (tx) => {
+                const snap = await tx.get(faceSessionRef);
+                const data = snap.exists ? snap.data()! : null;
+                if (
+                    !data ||
+                    data.uid !== uid ||
+                    data.used === true ||
+                    Date.now() > Number(data.expiresAtMs ?? 0)
+                ) {
+                    throw new HttpsError(
+                        "failed-precondition",
+                        "Phiên xác thực khuôn mặt đã hết hạn hoặc không hợp lệ. Vui lòng quét lại.",
+                        { finDError: "FACE_VERIFY_REQUIRED" },
+                    );
+                }
+                tx.update(faceSessionRef, {
+                    used: true,
+                    usedAt: admin.firestore.FieldValue.serverTimestamp(),
+                });
             });
         }
 

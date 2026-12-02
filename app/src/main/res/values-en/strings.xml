@@ -1,0 +1,185 @@
+<resources>
+    <string name="app_name">Fin.D</string>
+
+    <!-- ===== App Settings ===== -->
+    <string name="settings_title">App Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_vi">VI</string>
+    <string name="settings_language_en">EN</string>
+
+    <!-- ===== Common ===== -->
+    <string name="common_back">Back</string>
+    <string name="common_logout">Log out</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save_changes">Save changes</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_send">Send</string>
+    <string name="common_close">Close</string>
+
+    <!-- ===== Bottom Navigation ===== -->
+    <string name="tab_accounts">Home</string>
+    <string name="tab_utilities">Utilities</string>
+    <string name="tab_map">Map</string>
+    <string name="tab_chat">AI Chat</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- ===== Officer Portal ===== -->
+    <string name="officer_portal_title">Fin.D Officer Portal</string>
+    <string name="officer_tab_customers">Customers</string>
+    <string name="officer_tab_ekyc">eKYC Review</string>
+    <string name="officer_tab_rates">Interest Rates</string>
+
+    <!-- ===== Auth / Login ===== -->
+    <string name="auth_welcome_back">Welcome back</string>
+    <string name="auth_login_subtitle">Log in to your Fin.D digital banking account</string>
+    <string name="auth_email_label">Login email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_login_action">Log in</string>
+    <string name="auth_security_footer">Secure your account with eKYC and Smart OTP verification.</string>
+
+    <!-- ===== Account Dashboard ===== -->
+    <string name="dashboard_greeting_morning">Good morning,</string>
+    <string name="dashboard_greeting_hello">Hello, %1$s</string>
+    <string name="dashboard_total_assets">TOTAL ASSETS</string>
+    <string name="dashboard_hide_balance">Hide balance</string>
+    <string name="dashboard_show_balance">Show balance</string>
+    <string name="dashboard_primary_checking">Primary checking account</string>
+    <string name="dashboard_transfer_action">Transfer</string>
+    <string name="dashboard_account_list">ACCOUNT LIST</string>
+    <string name="dashboard_account_count">%1$s accounts</string>
+    <string name="dashboard_quick_transfer">Transfer</string>
+    <string name="dashboard_quick_history">Transaction History</string>
+    <string name="dashboard_quick_topup">Top up</string>
+    <string name="dashboard_account_checking">Checking Account</string>
+    <string name="dashboard_account_saving">Saving Account</string>
+    <string name="dashboard_account_loan">Outstanding Balance</string>
+    <string name="dashboard_deposit_withdraw">Deposit / Withdraw →</string>
+    <string name="dashboard_rate_per_year">%1$.1f%%/yr</string>
+    <string name="dashboard_estimated_interest">Estimated interest / month</string>
+    <string name="dashboard_cycle_monthly">Monthly</string>
+    <string name="dashboard_cycle_biweekly">Bi-weekly</string>
+    <string name="dashboard_next_payment">Next payment:</string>
+    <string name="dashboard_payment_per_month">%1$s / month</string>
+    <string name="dashboard_payment_biweekly">%1$s / 2 weeks</string>
+
+    <!-- ===== Customer Profile ===== -->
+    <string name="profile_contact_info">Contact information</string>
+    <string name="profile_ekyc_verify">eKYC verification</string>
+    <string name="profile_badge_editing">Editing</string>
+    <string name="profile_badge_self_editable">Self-editable</string>
+    <string name="profile_identity_info">Identity information</string>
+    <string name="profile_badge_staff_support">Staff support required</string>
+    <string name="profile_security_account">Security &amp; Account</string>
+    <string name="profile_full_name">Full name</string>
+    <string name="profile_phone">Phone number</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_address">Permanent address</string>
+    <string name="profile_customer_code">Customer code</string>
+    <string name="profile_legal_name">Legal name</string>
+    <string name="profile_ekyc_status">eKYC status</string>
+    <string name="profile_identity_note">To change your ID card, legal name, or date of birth, please request support from a bank staff member.</string>
+    <string name="profile_ekyc_prompt">Complete identity verification to use all Fin.D features.</string>
+    <string name="profile_ekyc_capture">Capture eKYC photo</string>
+    <string name="profile_biometric_login">Biometric login</string>
+    <string name="profile_biometric_method">FaceID / Fingerprint</string>
+    <string name="profile_change_password_pin">Change password</string>
+    <string name="profile_ekyc_unverified">Unverified</string>
+    <string name="profile_ekyc_pending">Pending review</string>
+    <string name="profile_ekyc_verified">Verified</string>
+
+    <!-- ===== Transfer ===== -->
+    <string name="transfer_title">Transfer</string>
+    <string name="transfer_recent_recipients">RECENT RECIPIENTS</string>
+    <string name="transfer_recipient_internal">Fin.D account number</string>
+    <string name="transfer_recipient_external">Beneficiary bank account number</string>
+    <string name="transfer_bank_internal">Fin.D • Internal</string>
+    <string name="transfer_bank_interbank">%1$s • Interbank</string>
+    <string name="transfer_amount_label">Transfer amount (VND)</string>
+    <string name="transfer_note_label">Transfer note</string>
+    <string name="transfer_continue">Continue</string>
+    <string name="transfer_source">SOURCE • %1$s</string>
+    <string name="transfer_available">AVAILABLE</string>
+    <string name="transfer_mode_internal">Fin.D internal</string>
+    <string name="transfer_mode_interbank">Interbank</string>
+    <string name="transfer_quick_100k">100K</string>
+    <string name="transfer_quick_500k">500K</string>
+    <string name="transfer_quick_1tr">1M</string>
+    <string name="transfer_quick_5tr">5M</string>
+
+    <!-- ===== Utilities ===== -->
+    <string name="utilities_title">Payment utilities</string>
+    <string name="utilities_subtitle">7 linked bill &amp; service categories</string>
+    <string name="utilities_search_label">Search</string>
+    <string name="utilities_search_placeholder">Search electricity, water, movie tickets, e-commerce...</string>
+    <string name="utilities_transfer_shortcut">Transfer</string>
+    <string name="utilities_transfer_shortcut_subtitle">Internal &amp; interbank transfers</string>
+    <string name="utilities_badge_new">NEW</string>
+    <string name="utilities_empty_icon_desc">No results</string>
+    <string name="utilities_empty_title">No matching services found</string>
+    <string name="utilities_cat_mobile_topup_title">Mobile</string>
+    <string name="utilities_cat_mobile_topup_subtitle">Top up / Data</string>
+    <string name="utilities_cat_electricity_title">Electricity bill</string>
+    <string name="utilities_cat_electricity_subtitle">EVN nationwide</string>
+    <string name="utilities_cat_water_title">Water bill</string>
+    <string name="utilities_cat_water_subtitle">Domestic water supply</string>
+    <string name="utilities_cat_flight_title">Flight tickets</string>
+    <string name="utilities_cat_flight_subtitle">Domestic &amp; international</string>
+    <string name="utilities_cat_hotel_title">Hotels</string>
+    <string name="utilities_cat_hotel_subtitle">Quick booking</string>
+    <string name="utilities_cat_movie_title">Movie tickets</string>
+    <string name="utilities_cat_movie_subtitle">Seat selection map</string>
+    <string name="utilities_cat_ecommerce_title">Shopping / E-commerce</string>
+    <string name="utilities_cat_ecommerce_subtitle">Pay on e-commerce platforms</string>
+
+    <!-- ===== Branch Map ===== -->
+    <string name="map_marker_your_location">Your location</string>
+    <string name="map_permission_title">Location access required (GPS)</string>
+    <string name="map_permission_message">Fin.D needs your location to find the nearest branch and suggest the shortest walking route.</string>
+    <string name="map_grant_location">Grant location access</string>
+    <string name="map_view_fallback">View branches in central Ho Chi Minh City</string>
+    <string name="map_title">Fin.D Branches</string>
+    <string name="map_branch_count">%1$s branches nearest to you</string>
+    <string name="map_shortest_walk">Shortest walking route</string>
+    <string name="map_route_summary">%1$s min • %2$s</string>
+    <string name="map_nearest">Nearest</string>
+    <string name="map_branch_label">Branch</string>
+    <string name="map_open_hours">Open hours: %1$s</string>
+    <string name="map_hotline">Hotline: %1$s</string>
+    <string name="map_walking_info">Walk: %1$s min (%2$s)</string>
+    <string name="map_navigate_walk">Navigate shortest walking route</string>
+
+    <!-- ===== AI Chat ===== -->
+    <string name="chat_assistant_title">Fin.D Assistant</string>
+    <string name="chat_assistant_subtitle">AI transaction support 24/7</string>
+    <string name="chat_sender_you">You</string>
+    <string name="chat_sender_ai">AI assistant</string>
+    <string name="chat_send_failed_retry">Send failed • Retry</string>
+    <string name="chat_input_placeholder">Ask Fin.D a question...</string>
+    <string name="chat_send_desc">Send message to Fin.D AI assistant</string>
+    <string name="chat_avatar_desc">Fin.D AI financial assistant</string>
+    <string name="chat_welcome_title">Hi! I\'m Fin.D AI</string>
+    <string name="chat_welcome_message">Ask me about your balance, this month\'s bills, mobile top-up, or finding the nearest branch.</string>
+
+    <!-- ===== Officer Customers ===== -->
+    <string name="officer_customer_list_title">Customer list</string>
+    <string name="officer_kpi_pending">Pending eKYC</string>
+    <string name="officer_kpi_verified">Verified</string>
+    <string name="officer_table_header_customer">CUSTOMER</string>
+    <string name="officer_table_header_phone_ekyc">PHONE / eKYC</string>
+    <string name="officer_select_all_desc">Select all customers</string>
+    <string name="officer_select_one_desc">Select %1$s</string>
+    <string name="officer_bulk_selected">%1$s customers selected</string>
+    <string name="officer_bulk_clear">Clear selection</string>
+    <string name="officer_create_customer_desc">Create new customer</string>
+    <string name="officer_ekyc_unverified">Not eKYC\'d</string>
+    <string name="officer_ekyc_pending">Pending review</string>
+    <string name="officer_ekyc_verified">Approved</string>
+</resources>

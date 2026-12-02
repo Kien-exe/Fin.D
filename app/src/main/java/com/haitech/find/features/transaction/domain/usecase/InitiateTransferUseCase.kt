@@ -26,6 +26,7 @@ class InitiateTransferUseCase
             bankCode: String,
             amount: Money,
             note: String,
+            faceVerifyToken: String? = null,
         ): FinDResult<TransferInitiation> {
             if (fromAccountId.isBlank() || toAccountNumber.isBlank()) {
                 return FinDResult.Failure(FinDError.Unknown("Thông tin tài khoản nguồn/đích không hợp lệ"))
@@ -47,6 +48,7 @@ class InitiateTransferUseCase
                         },
                     note = note.trim(),
                     bankCode = normalizedBank,
+                    faceVerifyToken = faceVerifyToken,
                     // initiate không cần idempotency — gắn ở confirmTransfer
                     idempotencyKey = "",
                 )

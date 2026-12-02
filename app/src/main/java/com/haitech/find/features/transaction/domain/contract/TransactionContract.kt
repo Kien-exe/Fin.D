@@ -23,6 +23,8 @@ data class TransferRequest(
     val otpCode: String = "",
     // Mã ngân hàng đích: "FIND" nội bộ hoặc "VCB"/"BIDV"/... liên ngân hàng
     val bankCode: String = INTERNAL_BANK_CODE,
+    // Bắt buộc khi amount >= 20tr: token từ verifyHighValueFace (TTL 3 phút, dùng 1 lần)
+    val faceVerifyToken: String? = null,
     // UUID sinh 1 lần cho mỗi phiên giao dịch (chống Double Spending)
     val idempotencyKey: String,
 )

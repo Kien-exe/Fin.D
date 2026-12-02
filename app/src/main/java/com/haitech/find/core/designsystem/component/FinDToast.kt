@@ -15,13 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,29 +26,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.haitech.find.core.designsystem.theme.ErrorRed
-import com.haitech.find.core.designsystem.theme.SuccessGreen
-import com.haitech.find.core.designsystem.theme.ToastErrorBg
-import com.haitech.find.core.designsystem.theme.ToastSuccessBg
-import com.haitech.find.core.designsystem.theme.ToastWarningBg
-import com.haitech.find.core.designsystem.theme.WarningAmber
+import com.haitech.find.core.designsystem.icon.FinDIcons
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import kotlinx.coroutines.delay
 
 /**
  * FinDToast — Toast Notification (Success/Error/Warning) tự ẩn sau 3s.
  * Hiển thị từ trên xuống, tự động dismiss.
+ * Icon đơn sắc nét dày (FinDIcons), không dùng icon đa sắc hay Emoji.
+ * Màu nền/icon resolve theo theme tại [FinDToastHost] qua [LocalFinDColors].
  */
-enum class ToastType(
-    val icon: ImageVector,
-    val iconTint: Color,
-    val backgroundColor: Color,
-) {
-    SUCCESS(Icons.Outlined.CheckCircle, SuccessGreen, ToastSuccessBg),
-    ERROR(Icons.Outlined.ErrorOutline, ErrorRed, ToastErrorBg),
-    WARNING(Icons.Outlined.Warning, WarningAmber, ToastWarningBg),
+enum class ToastType(val icon: ImageVector) {
+    SUCCESS(FinDIcons.CheckCircle),
+    ERROR(FinDIcons.AlertCircle),
+    WARNING(FinDIcons.AlertTriangle),
 }
 
 data class ToastData(
@@ -67,6 +56,8 @@ data class ToastData(
 /**
  * ToastHost — Container hiển thị toast messages.
  * Đặt trong Scaffold/Box level cao nhất.
+ *
+ * Signature được giữ nguyên để không phá vỡ các màn hình hiện tại.
  */
 @Composable
 fun FinDToastHost(
@@ -74,6 +65,7 @@ fun FinDToastHost(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val finD = LocalFinDColors.current
     var isVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(toastData) {
@@ -104,13 +96,25 @@ fun FinDToastHost(
                 ) + fadeOut(tween(250)),
         ) {
             toastData?.let { data ->
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = data.type.backgroundColor),
+                val (toastBg, iconTint) =
+                    when (data.type) {
+                        ToastType.SUCCESS -> finD.toastSuccessBg to finD.success
+                        ToastType.ERROR -> finD.toastErrorBg to finD.error
+                        ToastType.WARNING -> finD.toastWarningBg to finD.warning
+                    }
+                Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .neoBrutalistSurface(
+                                backgroundColor = toastBg,
+                                borderColor = finD.border,
+                                shadowColor = finD.shadow,
+                                cornerRadius = FinDRadii.Card,
+                                borderWidth = FinDBrutal.BorderWidth,
+                                shadowOffset = FinDBrutal.ShadowOffset,
+                            ),
                 ) {
                     Row(
                         modifier =
@@ -123,14 +127,14 @@ fun FinDToastHost(
                         Icon(
                             imageVector = data.type.icon,
                             contentDescription = null,
-                            tint = data.type.iconTint,
+                            tint = iconTint,
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = data.message,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = finD.text,
                         )
                     }
                 }

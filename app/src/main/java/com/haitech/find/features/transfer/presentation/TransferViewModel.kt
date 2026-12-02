@@ -10,6 +10,7 @@ import com.haitech.find.core.domain.toUiMessage
 import com.haitech.find.features.account.domain.contract.AccountRepository
 import com.haitech.find.features.account.domain.contract.BankAccount
 import com.haitech.find.features.auth.domain.usecase.GetCurrentUserUseCase
+import com.haitech.find.features.ekyc.domain.FaceVerifyTokenStore
 import com.haitech.find.features.transaction.domain.contract.INTERNAL_BANK_CODE
 import com.haitech.find.features.transaction.domain.contract.TransferInitiation
 import com.haitech.find.features.transaction.domain.usecase.ConfirmTransferUseCase
@@ -56,6 +57,8 @@ data class TransferUiState(
     // Phiên chuyển tiền đang chờ OTP (từ initiateTransfer) + kết quả validate server
     val pendingTxnId: String? = null,
     val pendingInitiation: TransferInitiation? = null,
+    // GD >= 20tr bắt buộc quét mặt (verifyHighValueFace) trước khi initiateTransfer
+    val requiresFaceVerification: Boolean = false,
     val receipt: TransferReceiptData? = null,
     val toastMessage: String? = null,
 )
@@ -79,6 +82,7 @@ class TransferViewModel
         private val requestOtpUseCase: RequestOtpUseCase,
         private val initiateTransferUseCase: InitiateTransferUseCase,
         private val confirmTransferUseCase: ConfirmTransferUseCase,
+        private val faceVerifyTokenStore: FaceVerifyTokenStore,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(TransferUiState())
         val uiState: StateFlow<TransferUiState> = _uiState.asStateFlow()
@@ -239,10 +243,22 @@ class TransferViewModel
         fun proceedToOtp() {
             if (!validateBeforeConfirm()) return
             if (_uiState.value.isSubmitting) return
+            // GD >= 20tr: bắt buộc faceVerifyToken từ verifyHighValueFace trước —
+            // nếu chưa quét mặt thì báo UI điều hướng sang màn camera.
+            val amount = _uiState.value.amountInput.toLongOrNull() ?: 0L
+            if (amount >= HIGH_VALUE_VERIFY_THRESHOLD_VND && faceVerifyTokenStore.peek() == null) {
+                _uiState.update { it.copy(requiresFaceVerification = true) }
+                return
+            }
             if (idempotencyKey.isBlank()) {
                 idempotencyKey = UUID.randomUUID().toString()
             }
             initiateThenRequestOtp()
+        }
+
+        /** Gọi sau khi màn hình đã điều hướng sang camera xác thực mặt. */
+        fun onFaceVerifyNavigationHandled() {
+            _uiState.update { it.copy(requiresFaceVerification = false) }
         }
 
         fun resendOtp() {
@@ -263,6 +279,9 @@ class TransferViewModel
                 state.recipientBankCode.ifBlank {
                     if (state.isInternalTransfer) INTERNAL_BANK_CODE else state.selectedBankCode
                 }
+            // Token chỉ consume khi thật sự gọi initiate (server mark used 1 lần)
+            val faceVerifyToken =
+                if (amount >= HIGH_VALUE_VERIFY_THRESHOLD_VND) faceVerifyTokenStore.consume() else null
 
             viewModelScope.launch {
                 _uiState.update { it.copy(isSubmitting = true, otpError = null) }
@@ -274,6 +293,7 @@ class TransferViewModel
                             bankCode = bankCode,
                             amount = Money(amount),
                             note = state.note,
+                            faceVerifyToken = faceVerifyToken,
                         )
                 ) {
                     is FinDResult.Success -> {
@@ -448,6 +468,7 @@ class TransferViewModel
         private companion object {
             const val OTP_LENGTH = 6
             const val MIN_AMOUNT_VND = 10_000L
+            const val HIGH_VALUE_VERIFY_THRESHOLD_VND = 20_000_000L
             const val MIN_ACCOUNT_LENGTH = 6
             const val LOOKUP_DEBOUNCE_MS = 400L
             const val INTERNAL_BANK_CODE = "FIND"

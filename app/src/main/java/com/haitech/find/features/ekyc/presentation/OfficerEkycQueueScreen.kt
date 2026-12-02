@@ -2,25 +2,24 @@ package com.haitech.find.features.ekyc.presentation
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -30,46 +29,73 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.haitech.find.core.designsystem.component.FinDButton
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.FinDToastHost
 import com.haitech.find.core.designsystem.component.ShimmerBox
 import com.haitech.find.core.designsystem.component.ToastData
 import com.haitech.find.core.designsystem.component.ToastType
-import com.haitech.find.core.designsystem.theme.FinDEmeraldAccent
+import com.haitech.find.core.designsystem.icon.FinDIcons
+import com.haitech.find.core.designsystem.modifier.neoBrutalistDotField
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDColors
 import com.haitech.find.core.designsystem.theme.FinDNumericStyles
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.features.auth.domain.contract.EkycStatus
+import com.haitech.find.features.ekyc.domain.contract.EkycQueueItem
 
 /**
- * Hàng đợi eKYC của Bank Officer — Data Table 3 tiêu chí:
- * sticky header, text truncation + tooltip, bulk actions checkbox.
+ * Hàng đợi eKYC của Bank Officer — bám SCREEN 7 trong `change ui.html`:
+ * bảng nét dày có sticky header, badge trạng thái, bulk actions checkbox và nút "Quét mặt".
  * Đặt trực tiếp trong OfficerScaffold (không lồng Scaffold).
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun OfficerEkycQueueScreen(
     onAssistFaceScan: (customerUid: String, fullName: String) -> Unit,
     viewModel: OfficerEkycQueueViewModel = hiltViewModel(),
 ) {
+    val finD = LocalFinDColors.current
     val uiState by viewModel.uiState.collectAsState()
     val selectedIds by viewModel.selectedIds.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .neoBrutalistDotField(dotColor = finD.dot, backgroundColor = finD.bg),
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Thanh Bulk Actions khi chọn >= 1 hồ sơ
             if (selectedIds.isNotEmpty()) {
-                Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Đã chọn ${selectedIds.size} hồ sơ", style = FinDNumericStyles.BodyNumber)
-                        Button(onClick = viewModel::approveSelected) { Text("Duyệt hàng loạt") }
-                    }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(finD.heroBg)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Đã chọn ${selectedIds.size} hồ sơ",
+                        style = FinDNumericStyles.BodyNumber,
+                        color = finD.onPrimary,
+                    )
+                    FinDButton(
+                        text = "Duyệt hàng loạt",
+                        onClick = viewModel::approveSelected,
+                    )
                 }
             }
 
@@ -77,105 +103,30 @@ fun OfficerEkycQueueScreen(
                 state = uiState,
                 onRetry = viewModel::loadQueue,
                 loadingContent = {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         repeat(6) { ShimmerBox(Modifier.fillMaxWidth().height(60.dp)) }
                     }
                 },
                 successContent = { queue ->
-                    val allSelected = queue.isNotEmpty() && selectedIds.size == queue.size
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        // 1. STICKY HEADER
-                        stickyHeader {
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = allSelected,
-                                    onCheckedChange = { viewModel.toggleSelectAll(queue) },
-                                )
-                                Text(
-                                    "Khách hàng",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.weight(1.3f),
-                                )
-                                Text(
-                                    "Trạng thái / Hỗ trợ",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.weight(1.1f),
-                                )
-                            }
-                        }
-
-                        items(queue, key = { it.customerUid }) { item ->
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                // 3. BULK CHECKBOX
-                                Checkbox(
-                                    checked = item.customerUid in selectedIds,
-                                    onCheckedChange = { viewModel.toggleSelect(item.customerUid) },
-                                )
-
-                                // 2. TEXT TRUNCATION + TOOLTIP
-                                TooltipBox(
-                                    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                                    tooltip = {
-                                        PlainTooltip {
-                                            Text("${item.fullName} • ${item.email} • ${item.phone}")
-                                        }
-                                    },
-                                    state = rememberTooltipState(),
-                                    modifier = Modifier.weight(1.3f),
-                                ) {
-                                    Column {
-                                        Text(
-                                            item.fullName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            item.phone,
-                                            style = FinDNumericStyles.MetaNumber,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.weight(1.1f),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (item.status == EkycStatus.VERIFIED) {
-                                        Text(
-                                            "VERIFIED",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = FinDEmeraldAccent,
-                                        )
-                                    } else {
-                                        OutlinedButton(
-                                            onClick = { onAssistFaceScan(item.customerUid, item.fullName) },
-                                            contentPadding =
-                                                PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        ) {
-                                            Text("Quét mặt", style = MaterialTheme.typography.labelSmall)
-                                        }
-                                    }
-                                }
-                            }
-                            HorizontalDivider()
-                        }
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        QueueSectionHeader(
+                            title = "Hàng đợi duyệt eKYC",
+                            trailing = "FinDDataTable",
+                        )
+                        QueueTableCard(
+                            queue = queue,
+                            selectedIds = selectedIds,
+                            onToggleSelect = viewModel::toggleSelect,
+                            onToggleSelectAll = { viewModel.toggleSelectAll(queue) },
+                            onAssistFaceScan = onAssistFaceScan,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 },
             )
@@ -189,3 +140,284 @@ fun OfficerEkycQueueScreen(
         }
     }
 }
+
+@Composable
+private fun QueueSectionHeader(
+    title: String,
+    trailing: String,
+) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Black,
+            color = finD.text,
+        )
+        Text(
+            text = trailing,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = finD.textMuted,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun QueueTableCard(
+    queue: List<EkycQueueItem>,
+    selectedIds: Set<String>,
+    onToggleSelect: (String) -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onAssistFaceScan: (customerUid: String, fullName: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val finD = LocalFinDColors.current
+    val allSelected = queue.isNotEmpty() && selectedIds.size == queue.size
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.Card,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                )
+                .clip(RoundedCornerShape(FinDRadii.Card)),
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            stickyHeader {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(finD.tableHead)
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QueueCheckbox(
+                        checked = allSelected,
+                        onCheckedChange = onToggleSelectAll,
+                        contentDescription = "Chọn tất cả hồ sơ eKYC",
+                    )
+                    Text(
+                        text = "KHÁCH HÀNG",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        color = finD.text,
+                        modifier = Modifier.weight(1.2f),
+                    )
+                    Text(
+                        text = "TRẠNG THÁI",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        color = finD.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Box(modifier = Modifier.fillMaxWidth().height(FinDBrutal.BorderWidth).background(finD.border))
+            }
+
+            items(queue, key = { it.customerUid }) { item ->
+                QueueRow(
+                    item = item,
+                    isSelected = item.customerUid in selectedIds,
+                    onToggleSelect = { onToggleSelect(item.customerUid) },
+                    onAssistFaceScan = { onAssistFaceScan(item.customerUid, item.fullName) },
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(finD.border.copy(alpha = 0.2f)),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QueueRow(
+    item: EkycQueueItem,
+    isSelected: Boolean,
+    onToggleSelect: () -> Unit,
+    onAssistFaceScan: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        QueueCheckbox(
+            checked = isSelected,
+            onCheckedChange = onToggleSelect,
+            contentDescription = "Chọn hồ sơ ${item.fullName}",
+        )
+
+        // Text truncation + tooltip: hover để xem đầy đủ tên / email / SĐT
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+            tooltip = {
+                PlainTooltip(
+                    containerColor = finD.heroBg,
+                    contentColor = finD.onPrimary,
+                ) {
+                    Text("${item.fullName} • ${item.email} • ${item.phone}")
+                }
+            },
+            state = rememberTooltipState(),
+            modifier = Modifier.weight(1.2f),
+        ) {
+            Column {
+                Text(
+                    text = item.fullName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = finD.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.phone,
+                    style = FinDNumericStyles.MetaNumber,
+                    color = finD.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            EkycStateBadge(status = item.status)
+            if (item.status != EkycStatus.VERIFIED) {
+                QueueRowButton(
+                    text = "Quét mặt",
+                    onClick = onAssistFaceScan,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EkycStateBadge(status: EkycStatus) {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(FinDRadii.Badge))
+                .background(status.queueBadgeColor(finD))
+                .border(FinDBrutal.BadgeBorderWidth, finD.border, RoundedCornerShape(FinDRadii.Badge))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = status.queueLabel().uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Black,
+            color = finD.text,
+        )
+    }
+}
+
+@Composable
+private fun QueueRowButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier =
+            Modifier
+                .height(48.dp)
+                .clip(RoundedCornerShape(FinDRadii.Button))
+                .background(finD.accentBlue)
+                .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.Button))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp)
+                .semantics { contentDescription = "Quét khuôn mặt hỗ trợ" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = FinDIcons.Camera,
+            contentDescription = null,
+            tint = finD.text,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Black,
+            color = finD.text,
+        )
+    }
+}
+
+@Composable
+private fun QueueCheckbox(
+    checked: Boolean,
+    onCheckedChange: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            modifier
+                .size(48.dp)
+                .clickable(onClick = onCheckedChange)
+                .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(FinDRadii.Badge))
+                    .background(if (checked) finD.primary else finD.surface)
+                    .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.Badge)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = FinDIcons.Check,
+                    contentDescription = null,
+                    tint = finD.onPrimary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun EkycStatus.queueLabel(): String =
+    when (this) {
+        EkycStatus.UNVERIFIED -> "Chưa eKYC"
+        EkycStatus.PENDING -> "Chờ duyệt"
+        EkycStatus.VERIFIED -> "Đã duyệt"
+    }
+
+private fun EkycStatus.queueBadgeColor(finD: FinDColors): Color =
+    when (this) {
+        EkycStatus.UNVERIFIED -> finD.surfaceAlt
+        EkycStatus.PENDING -> finD.accentSoft
+        EkycStatus.VERIFIED -> finD.accentGreen
+    }

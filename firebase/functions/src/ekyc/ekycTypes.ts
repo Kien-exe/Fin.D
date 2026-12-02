@@ -1,0 +1,1 @@
+export type EkycMode = "CUSTOMER_SELF_ENROLL" | "OFFICER_ASSISTED_ENROLL";

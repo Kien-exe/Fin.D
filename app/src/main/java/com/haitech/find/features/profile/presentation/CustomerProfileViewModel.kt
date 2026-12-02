@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.haitech.find.core.common.UiState
 import com.haitech.find.core.domain.FinDResult
 import com.haitech.find.core.domain.toUiMessage
+import com.haitech.find.features.auth.domain.contract.AuthRepository
 import com.haitech.find.features.auth.domain.usecase.GetCurrentUserUseCase
 import com.haitech.find.features.profile.domain.contract.CustomerProfile
 import com.haitech.find.features.profile.domain.contract.ProfileRepository
@@ -35,6 +36,7 @@ class CustomerProfileViewModel
     constructor(
         private val profileRepository: ProfileRepository,
         private val getCurrentUserUseCase: GetCurrentUserUseCase,
+        private val authRepository: AuthRepository,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<UiState<CustomerProfile>>(UiState.Loading)
         val uiState: StateFlow<UiState<CustomerProfile>> = _uiState.asStateFlow()
@@ -135,6 +137,29 @@ class CustomerProfileViewModel
                         _isEditing.value = false
                         _feedback.value = ProfileFeedback(message = "Cập nhật hồ sơ thành công")
                     }
+                    is FinDResult.Failure ->
+                        _feedback.value =
+                            ProfileFeedback(
+                                message = result.error.toUiMessage(),
+                                isError = true,
+                            )
+                }
+            }
+        }
+
+        /** Gửi email đặt lại mật khẩu tới email của tài khoản đang đăng nhập. */
+        fun sendPasswordResetEmail() {
+            val email = loadedProfile?.email?.trim().orEmpty()
+            if (email.isEmpty()) {
+                _feedback.value =
+                    ProfileFeedback(message = "Không tìm thấy email tài khoản", isError = true)
+                return
+            }
+            viewModelScope.launch {
+                when (val result = authRepository.resetPassword(email)) {
+                    is FinDResult.Success ->
+                        _feedback.value =
+                            ProfileFeedback(message = "Đã gửi liên kết đặt lại mật khẩu tới $email")
                     is FinDResult.Failure ->
                         _feedback.value =
                             ProfileFeedback(

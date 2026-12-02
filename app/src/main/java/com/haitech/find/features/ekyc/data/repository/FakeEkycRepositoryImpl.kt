@@ -7,6 +7,7 @@ import com.haitech.find.features.ekyc.domain.contract.EkycMode
 import com.haitech.find.features.ekyc.domain.contract.EkycQueueItem
 import com.haitech.find.features.ekyc.domain.contract.EkycRepository
 import com.haitech.find.features.ekyc.domain.contract.EkycSubmission
+import com.haitech.find.features.ekyc.domain.contract.FaceVerifyResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -74,8 +75,8 @@ class FakeEkycRepositoryImpl
 
         override suspend fun submitFaceVerification(submission: EkycSubmission): FinDResult<EkycStatus> {
             delay(800) // Giả lập upload + chấm điểm liveness
-            if (submission.imageBytes.isEmpty()) {
-                return FinDResult.Failure(FinDError.Unknown("Ảnh khuôn mặt rỗng"))
+            if (submission.faceImageBase64.isEmpty() || submission.embedding.size != EMBEDDING_DIM) {
+                return FinDResult.Failure(FinDError.Unknown("Ảnh khuôn mặt hoặc embedding không hợp lệ"))
             }
             // Self enroll → PENDING chờ Officer duyệt; Officer hỗ trợ → VERIFIED luôn (demo)
             val newStatus =
@@ -101,5 +102,24 @@ class FakeEkycRepositoryImpl
                 }
             }
             return FinDResult.Success(Unit)
+        }
+
+        override suspend fun verifyHighValueFace(probeEmbedding: List<Float>): FinDResult<FaceVerifyResult> {
+            delay(600)
+            if (probeEmbedding.size != EMBEDDING_DIM || probeEmbedding.all { it == 0f }) {
+                return FinDResult.Failure(FinDError.Unknown("Vector khuôn mặt không hợp lệ"))
+            }
+            // Demo: chấp nhận mọi embedding hợp lệ — Dev B server so Cosine >= 0.75
+            return FinDResult.Success(
+                FaceVerifyResult(
+                    faceVerifyToken = "fake_face_token_${System.currentTimeMillis()}",
+                    expiresAtEpochMs = System.currentTimeMillis() + 180_000,
+                    similarityScore = 0.91f,
+                ),
+            )
+        }
+
+        private companion object {
+            const val EMBEDDING_DIM = 192
         }
     }

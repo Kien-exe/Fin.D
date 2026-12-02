@@ -105,12 +105,49 @@ const SAMPLE_TRANSACTIONS = [
     { type: "INTERNAL_TRANSFER", amount: 3_000_000, counterpartyName: "Phạm Thu Hà", note: "Quà tặng sinh nhật", daysAgo: 18 },
 ];
 
+// Sprint 6 Dev B: schema khớp BankBranch (BranchMapContract) — id = doc id,
+// location {latitude, longitude}, openHours, phone.
 const BRANCHES = [
-    { name: "Chi nhánh Lê Lợi", address: "45 Lê Lợi, Quận 1, TP.HCM", lat: 10.7725, lng: 106.704, phone: "028 3822 0001" },
-    { name: "Chi nhánh Nguyễn Huệ", address: "12 Nguyễn Huệ, Quận 1, TP.HCM", lat: 10.7759, lng: 106.7055, phone: "028 3822 0002" },
-    { name: "Chi nhánh Bến Thành", address: "20 Trần Hưng Đạo, Quận 1, TP.HCM", lat: 10.772, lng: 106.6989, phone: "028 3822 0003" },
-    { name: "Chi nhánh Thảo Điền", address: "88 Quốc Hương, TP. Thủ Đức, TP.HCM", lat: 10.8032, lng: 106.7292, phone: "028 3822 0004" },
-    { name: "Chi nhánh Bình Thạnh", address: "150 Xô Viết Nghệ Tĩnh, Quận Bình Thạnh, TP.HCM", lat: 10.7957, lng: 106.7105, phone: "028 3822 0005" },
+    { name: "Chi nhánh Lê Lợi", address: "45 Lê Lợi, Quận 1, TP.HCM", openHours: "08:00 - 17:00 (T2 - T6)", phone: "028 3822 0001", location: { latitude: 10.7725, longitude: 106.704 } },
+    { name: "Chi nhánh Nguyễn Huệ", address: "12 Nguyễn Huệ, Quận 1, TP.HCM", openHours: "08:00 - 17:00 (T2 - T6)", phone: "028 3822 0002", location: { latitude: 10.7759, longitude: 106.7055 } },
+    { name: "Chi nhánh Bến Thành", address: "20 Trần Hưng Đạo, Quận 1, TP.HCM", openHours: "08:30 - 16:30 (T2 - T6)", phone: "028 3822 0003", location: { latitude: 10.772, longitude: 106.6989 } },
+    { name: "Chi nhánh Thảo Điền", address: "88 Quốc Hương, TP. Thủ Đức, TP.HCM", openHours: "08:00 - 16:30 (T2 - T6)", phone: "028 3822 0004", location: { latitude: 10.8032, longitude: 106.7292 } },
+    { name: "Chi nhánh Bình Thạnh", address: "150 Xô Viết Nghệ Tĩnh, Quận Bình Thạnh, TP.HCM", openHours: "08:00 - 17:00 (T2 - T6)", phone: "028 3822 0005", location: { latitude: 10.7957, longitude: 106.7105 } },
+    { name: "Chi nhánh Quận 7", address: "18 Nguyễn Thị Thập, Quận 7, TP.HCM", openHours: "08:30 - 17:00 (T2 - T6)", phone: "028 3822 0006", location: { latitude: 10.732, longitude: 106.72 } },
+];
+
+// Sprint 6 Dev B: hóa đơn Điện/Nước/E-commerce mẫu — doc id = "{CATEGORY}_{customerCode}"
+// (inquireUtilityBill tra `${category}_${cleanCode}`). status PENDING → PAID sau thanh toán.
+const UTILITY_BILLS = [
+    { docId: "ELECTRICITY_PE01001234", category: "ELECTRICITY", customerCode: "PE01001234", providerName: "EVN HCMC", customerName: "NGUYỄN VĂN AN", billingPeriod: "10/2025", amountVnd: 685_000, status: "PENDING" },
+    { docId: "ELECTRICITY_PE02005678", category: "ELECTRICITY", customerCode: "PE02005678", providerName: "EVN HCMC", customerName: "TRẦN THỊ BÌNH", billingPeriod: "10/2025", amountVnd: 1_120_000, status: "PENDING" },
+    { docId: "WATER_WA098765", category: "WATER", customerCode: "WA098765", providerName: "SAWACO", customerName: "NGUYỄN VĂN AN", billingPeriod: "10/2025", amountVnd: 245_000, status: "PENDING" },
+    { docId: "WATER_WA112233", category: "WATER", customerCode: "WA112233", providerName: "SAWACO", customerName: "LÊ MINH CHÂU", billingPeriod: "10/2025", amountVnd: 198_000, status: "PENDING" },
+    { docId: "ECOMMERCE_SHOPEE_88442211", category: "ECOMMERCE", customerCode: "SHOPEE_88442211", providerName: "Shopee VN", customerName: "NGUYỄN VĂN AN", billingPeriod: "Đơn hàng #88442211", amountVnd: 356_000, status: "PENDING" },
+    { docId: "ECOMMERCE_TIKI_55667788", category: "ECOMMERCE", customerCode: "TIKI_55667788", providerName: "Tiki", customerName: "PHẠM THU HÀ", billingPeriod: "Đơn hàng #55667788", amountVnd: 729_000, status: "PENDING" },
+];
+
+// Sprint 6 Dev B: suất chiếu phim mẫu — doc id = showtimeId (vd "SHOW_CGV_001").
+// allSeats/bookedSeats dùng cho sơ đồ ghế + khóa ghế nguyên tử trong payUtilityWithOtp.
+const MOVIE_SHOWTIMES = [
+    {
+        docId: "SHOW_CGV_001",
+        cinemaName: "CGV Vincom Center",
+        movieTitle: "Địa Đạo Tuyệt Chủng",
+        showtimeLabel: "Suất 19:30 - Rạp 3",
+        ticketPriceVnd: 85_000,
+        allSeats: ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "C1", "C2", "C3", "C4"],
+        bookedSeats: ["A1", "B2"],
+    },
+    {
+        docId: "SHOW_GALAXY_002",
+        cinemaName: "Galaxy Nguyễn Du",
+        movieTitle: "Mai",
+        showtimeLabel: "Suất 20:00 - Rạp IMAX",
+        ticketPriceVnd: 120_000,
+        allSeats: ["D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5"],
+        bookedSeats: ["D3"],
+    },
 ];
 
 const INTEREST_RATES = [
@@ -246,6 +283,19 @@ async function main(): Promise<void> {
         await db.collection("banks").doc(bank.code).set(bank);
     }
     console.log(`[seed] banks: ${BANKS.length}`);
+
+    // 6. Hóa đơn tiện ích + suất chiếu phim (Sprint 6 Dev B)
+    for (const bill of UTILITY_BILLS) {
+        const { docId, ...data } = bill;
+        await db.collection("utility_bills").doc(docId).set(data);
+    }
+    console.log(`[seed] utility_bills: ${UTILITY_BILLS.length}`);
+
+    for (const show of MOVIE_SHOWTIMES) {
+        const { docId, ...data } = show;
+        await db.collection("movie_showtimes").doc(docId).set(data);
+    }
+    console.log(`[seed] movie_showtimes: ${MOVIE_SHOWTIMES.length}`);
 
     console.log("[seed] Done.");
 }

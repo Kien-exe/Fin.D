@@ -60,6 +60,7 @@ object FinDRoutes {
 
     // ---------- Sprint 5: eKYC camera + Nạp qua cổng thanh toán ----------
     const val CUSTOMER_EKYC_CAPTURE = "customer/ekyc/capture"
+    const val CUSTOMER_FACE_VERIFY = "customer/face_verify" // GD >= 20tr: verifyHighValueFace
     const val CUSTOMER_GATEWAY_TOPUP = "customer/gateway_topup"
     const val CUSTOMER_PAYMENT_RESULT = "customer/payment_result"
 
@@ -73,4 +74,15 @@ object FinDRoutes {
         customerUid: String,
         customerName: String,
     ): String = "officer/ekyc/capture?customerUid=$customerUid&customerName=${java.net.URLEncoder.encode(customerName, "UTF-8")}"
+
+    // Sprint 6 Dev A: Tiện ích & thanh toán hóa đơn
+    const val CUSTOMER_UTILITIES = "customer/utilities"
+    const val ARG_CATEGORY = "category"
+
+    const val CUSTOMER_UTILITY_PAYMENT = "customer/utility/payment/{$ARG_CATEGORY}"
+
+    // Dev B: biên lai đọc UtilityReceiptData từ ViewModel state — không cần args
+    const val CUSTOMER_UTILITY_RECEIPT = "customer/utility/receipt"
+
+    fun customerUtilityPayment(categoryName: String): String = "customer/utility/payment/$categoryName"
 }

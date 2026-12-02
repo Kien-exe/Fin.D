@@ -23,10 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.haitech.find.core.designsystem.theme.DividerColor
-import com.haitech.find.core.designsystem.theme.EmeraldPrimary
-import com.haitech.find.core.designsystem.theme.NavyDark
-import com.haitech.find.core.designsystem.theme.SlateBackground
+import com.haitech.find.core.designsystem.theme.FinDNumericStyles
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 
 /**
  * FinDDataTable — Data Table cho Officer.
@@ -46,6 +44,10 @@ data class FinDColumn<T>(
     val content: @Composable RowScope.(T) -> Unit,
 )
 
+/**
+ * Bảng dữ liệu Neo-Brutalism: header nền `tableHead` + viền phân cách 2.dp, không dùng elevation.
+ * Signature được giữ nguyên để không phá vỡ các màn hình hiện tại.
+ */
 @Composable
 fun <T> FinDDataTable(
     columns: List<FinDColumn<T>>,
@@ -56,6 +58,7 @@ fun <T> FinDDataTable(
     onSelectionChange: ((Set<String>) -> Unit)? = null,
     showCheckbox: Boolean = true,
 ) {
+    val finD = LocalFinDColors.current
     val scrollState = rememberScrollState()
     val allSelected = rows.isNotEmpty() && selectedKeys.size == rows.size
 
@@ -66,7 +69,7 @@ fun <T> FinDDataTable(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(scrollState)
-                    .background(NavyDark)
+                    .background(finD.tableHead)
                     .padding(vertical = 12.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -82,9 +85,9 @@ fun <T> FinDDataTable(
                     },
                     colors =
                         CheckboxDefaults.colors(
-                            checkedColor = EmeraldPrimary,
-                            uncheckedColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                            checkmarkColor = NavyDark,
+                            checkedColor = finD.primary,
+                            uncheckedColor = finD.textMuted,
+                            checkmarkColor = finD.onPrimary,
                         ),
                 )
             }
@@ -98,7 +101,7 @@ fun <T> FinDDataTable(
                     Text(
                         text = column.header,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = finD.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -106,7 +109,7 @@ fun <T> FinDDataTable(
             }
         }
 
-        HorizontalDivider(color = DividerColor)
+        HorizontalDivider(color = finD.border, thickness = 2.dp)
 
         // Data Rows
         LazyColumn {
@@ -121,9 +124,9 @@ fun <T> FinDDataTable(
                             .horizontalScroll(scrollState)
                             .background(
                                 if (isSelected) {
-                                    EmeraldPrimary.copy(alpha = 0.08f)
+                                    finD.primary.copy(alpha = 0.10f)
                                 } else {
-                                    SlateBackground
+                                    finD.surface
                                 },
                             )
                             .padding(vertical = 10.dp, horizontal = 8.dp),
@@ -143,8 +146,8 @@ fun <T> FinDDataTable(
                             },
                             colors =
                                 CheckboxDefaults.colors(
-                                    checkedColor = EmeraldPrimary,
-                                    checkmarkColor = NavyDark,
+                                    checkedColor = finD.primary,
+                                    checkmarkColor = finD.onPrimary,
                                 ),
                         )
                     }
@@ -160,7 +163,7 @@ fun <T> FinDDataTable(
                     }
                 }
 
-                HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+                HorizontalDivider(color = finD.border.copy(alpha = 0.35f))
             }
         }
     }
@@ -180,7 +183,7 @@ fun FinDTableCell(
         text = text,
         style =
             if (isNumeric) {
-                com.haitech.find.core.designsystem.theme.FinDNumericStyles.BodyNumber
+                FinDNumericStyles.BodyNumber
             } else {
                 MaterialTheme.typography.bodyMedium
             },

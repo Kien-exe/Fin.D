@@ -9,6 +9,18 @@ import { executeAtomicTransaction } from "./transaction/executeAtomicTransaction
 import { initiateTransfer } from "./transfer/initiateTransfer";
 import { confirmTransfer } from "./transfer/confirmTransfer";
 import { lookupRecipient } from "./transfer/lookupRecipient";
+import { enrollEkycProfile } from "./ekyc/enrollEkycProfile";
+import { verifyHighValueFace } from "./ekyc/verifyHighValueFace";
+import { approveEkycProfiles } from "./ekyc/approveEkycProfiles";
+import { createPaymentTopUp } from "./payment/createPaymentTopUp";
+import { stripeWebhook } from "./payment/stripeWebhook";
+import { vnpayIpn } from "./payment/vnpayIpn";
+import { devSimulatePaymentCallback } from "./payment/devSimulatePaymentCallback";
+import { inquireUtilityBill } from "./utilities/inquireUtilityBill";
+import { payUtilityWithOtp } from "./utilities/payUtilityWithOtp";
+import { getWalkingDirections } from "./map/getWalkingDirections";
+import { getNearestWalkingDirections } from "./map/getNearestWalkingDirections";
+import { chatWithAssistant } from "./ai/chatWithAssistant";
 
 // Region Singapore — khớp FUNCTIONS_REGION trong FirebaseModule.kt (giảm latency VN)
 setGlobalOptions({ region: "asia-southeast1" });
@@ -50,6 +62,8 @@ export const createCustomerAccount = onCall(async (request) => {
 // Sprint 3 Dev B: 2FA OTP + giao dịch nguyên tử Deposit/Withdraw + lãi suất Officer
 // Sprint 4 Dev B: pipeline chuyển tiền initiateTransfer → requestOtp(txnId) → confirmTransfer
 // + tra cứu người nhận (lookupRecipient) + mô phỏng liên ngân hàng
+// Sprint 5 Dev B: eKYC (enrollEkycProfile/verifyHighValueFace) + cổng thanh toán
+// (createPaymentTopUp + stripeWebhook/vnpayIpn + devSimulatePaymentCallback)
 export {
     createCustomer,
     updateCustomerByOfficer,
@@ -59,4 +73,16 @@ export {
     initiateTransfer,
     confirmTransfer,
     lookupRecipient,
+    enrollEkycProfile,
+    verifyHighValueFace,
+    approveEkycProfiles,
+    createPaymentTopUp,
+    stripeWebhook,
+    vnpayIpn,
+    devSimulatePaymentCallback,
+    inquireUtilityBill,
+    payUtilityWithOtp,
+    getWalkingDirections,
+    getNearestWalkingDirections,
+    chatWithAssistant,
 };

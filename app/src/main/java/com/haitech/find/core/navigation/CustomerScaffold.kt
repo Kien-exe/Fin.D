@@ -1,5 +1,6 @@
 package com.haitech.find.core.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -8,11 +9,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
@@ -30,13 +28,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.haitech.find.core.designsystem.theme.EmeraldPrimary
-import com.haitech.find.core.designsystem.theme.NavyDark
+import com.haitech.find.R
+import com.haitech.find.core.designsystem.component.FinDBottomNavBar
+import com.haitech.find.core.designsystem.component.FinDNavItem
 import com.haitech.find.features.account.domain.contract.AccountType
 import com.haitech.find.features.account.presentation.AccountDashboardScreen
 import com.haitech.find.features.account.presentation.detail.CheckingDetailScreen
 import com.haitech.find.features.account.presentation.detail.MortgageDetailScreen
 import com.haitech.find.features.account.presentation.detail.SavingDetailScreen
+import com.haitech.find.features.aichat.presentation.AiChatScreen
+import com.haitech.find.features.branchmap.presentation.BranchMapScreen
 import com.haitech.find.features.ekyc.domain.contract.EkycMode
 import com.haitech.find.features.ekyc.presentation.EkycCameraScreen
 import com.haitech.find.features.payment.presentation.GatewayTopUpScreen
@@ -50,17 +51,29 @@ import com.haitech.find.features.transfer.presentation.TransferConfirmScreen
 import com.haitech.find.features.transfer.presentation.TransferReceiptScreen
 import com.haitech.find.features.transfer.presentation.TransferScreen
 import com.haitech.find.features.transfer.presentation.TransferViewModel
+import com.haitech.find.features.utilities.domain.contract.UtilityCategory
+import com.haitech.find.features.utilities.presentation.UtilitiesHomeScreen
+import com.haitech.find.features.utilities.presentation.UtilityPaymentScreen
+import com.haitech.find.features.utilities.presentation.UtilityPaymentViewModel
+import com.haitech.find.features.utilities.presentation.UtilityReceiptScreen
 
-sealed class CustomerTab(val route: String, val title: String, val icon: ImageVector) {
-    data object Home : CustomerTab(FinDRoutes.CUSTOMER_HOME, "Tài khoản", Icons.Default.AccountBalance)
+sealed class CustomerTab(
+    val route: String,
+    @StringRes val titleRes: Int,
+    val icon: ImageVector,
+) {
+    data object Home : CustomerTab(FinDRoutes.CUSTOMER_HOME, R.string.tab_accounts, Icons.Default.AccountBalance)
 
-    data object Transfer : CustomerTab(FinDRoutes.CUSTOMER_TRANSFER, "Giao dịch", Icons.AutoMirrored.Filled.Send)
+    // Sprint 6: Tab 2 gộp "Chuyển tiền & Tiện ích" — lưới tiện ích + lối tắt chuyển tiền.
+    // CUSTOMER_TRANSFER vẫn là destination riêng (ẩn khỏi bottom bar).
+    data object Utilities :
+        CustomerTab(FinDRoutes.CUSTOMER_UTILITIES, R.string.tab_utilities, Icons.AutoMirrored.Filled.Send)
 
-    data object Map : CustomerTab(FinDRoutes.CUSTOMER_MAP, "Bản đồ", Icons.Default.Map)
+    data object Map : CustomerTab(FinDRoutes.CUSTOMER_MAP, R.string.tab_map, Icons.Default.Map)
 
-    data object Chatbot : CustomerTab(FinDRoutes.CUSTOMER_CHATBOT, "AI Chat", Icons.Default.SmartToy)
+    data object Chatbot : CustomerTab(FinDRoutes.CUSTOMER_CHATBOT, R.string.tab_chat, Icons.Default.SmartToy)
 
-    data object Profile : CustomerTab(FinDRoutes.CUSTOMER_PROFILE, "Hồ sơ", Icons.Default.Person)
+    data object Profile : CustomerTab(FinDRoutes.CUSTOMER_PROFILE, R.string.tab_profile, Icons.Default.Person)
 }
 
 /**
@@ -77,7 +90,7 @@ fun CustomerScaffold(
     val tabs =
         listOf(
             CustomerTab.Home,
-            CustomerTab.Transfer,
+            CustomerTab.Utilities,
             CustomerTab.Map,
             CustomerTab.Chatbot,
             CustomerTab.Profile,
@@ -87,33 +100,24 @@ fun CustomerScaffold(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = {
-            NavigationBar(
-                containerColor = NavyDark,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.route,
-                        onClick = {
-                            internalNavController.navigate(tab.route) {
-                                popUpTo(FinDRoutes.CUSTOMER_HOME) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = tab.title) },
-                        label = { Text(tab.title) },
-                        colors =
-                            NavigationBarItemDefaults.colors(
-                                selectedIconColor = NavyDark,
-                                selectedTextColor = EmeraldPrimary,
-                                indicatorColor = EmeraldPrimary,
-                                unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                                unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                            ),
-                    )
-                }
-            }
+            FinDBottomNavBar(
+                items =
+                    tabs.map { tab ->
+                        FinDNavItem(
+                            route = tab.route,
+                            title = stringResource(tab.titleRes),
+                            icon = tab.icon,
+                        )
+                    },
+                selectedRoute = currentRoute.orEmpty(),
+                onItemSelected = { item ->
+                    internalNavController.navigate(item.route) {
+                        popUpTo(FinDRoutes.CUSTOMER_HOME) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         NavHost(
@@ -134,6 +138,21 @@ fun CustomerScaffold(
                                 AccountType.MORTGAGE -> FinDRoutes.customerMortgageDetail(account.id)
                             }
                         internalNavController.navigate(route)
+                    },
+                    onNavigateProfile = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_PROFILE)
+                    },
+                    onNavigateTransfer = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_TRANSFER)
+                    },
+                    onNavigateHistory = {
+                        internalNavController.navigate(FinDRoutes.customerTxHistory())
+                    },
+                    onNavigateTopUp = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_GATEWAY_TOPUP)
+                    },
+                    onNavigateEkyc = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_EKYC_CAPTURE)
                     },
                 )
             }
@@ -221,6 +240,63 @@ fun CustomerScaffold(
                     onBack = { internalNavController.popBackStack() },
                 )
             }
+            composable(FinDRoutes.CUSTOMER_UTILITIES) {
+                UtilitiesHomeScreen(
+                    onSelectCategory = { category ->
+                        internalNavController.navigate(FinDRoutes.customerUtilityPayment(category.name))
+                    },
+                    onNavigateTransfer = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_TRANSFER)
+                    },
+                )
+            }
+            composable(
+                route = FinDRoutes.CUSTOMER_UTILITY_PAYMENT,
+                arguments =
+                    listOf(navArgument(FinDRoutes.ARG_CATEGORY) { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val categoryName = backStackEntry.arguments?.getString(FinDRoutes.ARG_CATEGORY).orEmpty()
+                val category = runCatching { UtilityCategory.valueOf(categoryName) }.getOrNull()
+                if (category != null) {
+                    // Scope VM vào entry UTILITIES (tab, luôn sống) để receipt đọc được
+                    // lastReceipt sau khi popUpTo PAYMENT inclusive.
+                    val utilitiesEntry =
+                        remember {
+                            internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_UTILITIES)
+                        }
+                    val utilityViewModel: UtilityPaymentViewModel = hiltViewModel(utilitiesEntry)
+                    UtilityPaymentScreen(
+                        category = category,
+                        onPaymentSuccess = {
+                            // Xóa form thanh toán/OTP khỏi backstack trước khi sang biên lai
+                            internalNavController.navigate(FinDRoutes.CUSTOMER_UTILITY_RECEIPT) {
+                                popUpTo(FinDRoutes.CUSTOMER_UTILITY_PAYMENT) { inclusive = true }
+                            }
+                        },
+                        viewModel = utilityViewModel,
+                    )
+                }
+            }
+            composable(FinDRoutes.CUSTOMER_UTILITY_RECEIPT) {
+                val utilitiesEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_UTILITIES)
+                    }
+                val utilityViewModel: UtilityPaymentViewModel = hiltViewModel(utilitiesEntry)
+                val receipt = utilityViewModel.uiState.collectAsState().value.lastReceipt
+                if (receipt != null) {
+                    UtilityReceiptScreen(
+                        receipt = receipt,
+                        onDoneToHome = {
+                            utilityViewModel.clearSession()
+                            // Xóa sạch backstack tiện ích/biên lai → về Home mới tinh
+                            internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
+                                popUpTo(FinDRoutes.CUSTOMER_HOME) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+            }
             composable(FinDRoutes.CUSTOMER_TRANSFER) {
                 // ViewModel scope vào entry của tab Transfer → Confirm/Receipt dùng chung state
                 val transferEntry =
@@ -249,6 +325,9 @@ fun CustomerScaffold(
                         }
                     },
                     onBack = { internalNavController.popBackStack() },
+                    onRequireFaceVerify = {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_FACE_VERIFY)
+                    },
                     viewModel = transferViewModel,
                 )
             }
@@ -276,16 +355,13 @@ fun CustomerScaffold(
                 }
             }
             composable(FinDRoutes.CUSTOMER_MAP) {
-                PlaceholderScreen(
-                    title = "Bản đồ chi nhánh & ATM",
-                    description = "Tìm đường đi bộ ngắn nhất đến chi nhánh gần nhất (Sprint 4)",
-                )
+                // Sprint 6 Dev A: bản đồ chi nhánh Fin.D + đường đi bộ (Google Maps Compose)
+                BranchMapScreen()
             }
             composable(FinDRoutes.CUSTOMER_CHATBOT) {
-                PlaceholderScreen(
-                    title = "Fin.D AI Assistant",
-                    description = "Tư vấn tài chính thông minh với Quick-Action Buttons (Sprint 4)",
-                )
+                // Sprint 7 Dev A: AI Chatbot thật — Deep Link Router điều hướng action buttons
+                val chatRouter = remember { ChatDeepLinkRouter(internalNavController) }
+                AiChatScreen(onActionClick = chatRouter::navigate)
             }
             composable(FinDRoutes.CUSTOMER_EKYC_CAPTURE) {
                 // Customer tự enroll — uid rỗng, ViewModel tự resolve user hiện tại
@@ -297,20 +373,50 @@ fun CustomerScaffold(
                     onBack = { internalNavController.popBackStack() },
                 )
             }
+            composable(FinDRoutes.CUSTOMER_FACE_VERIFY) {
+                // GD >= 20tr: quét mặt → verifyHighValueFace → token vào FaceVerifyTokenStore.
+                // Sau khi hoàn tất tự động tiếp tục initiateTransfer + OTP (không bắt bấm lại).
+                val transferEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_TRANSFER)
+                    }
+                val transferViewModel: TransferViewModel = hiltViewModel(transferEntry)
+                EkycCameraScreen(
+                    targetCustomerUid = "",
+                    targetCustomerName = null,
+                    mode = EkycMode.HIGH_VALUE_VERIFY,
+                    onCompleted = {
+                        // Token đã store trước khi isCompleted → proceedToOtp consume và mở OTP sheet
+                        transferViewModel.proceedToOtp()
+                        internalNavController.popBackStack()
+                    },
+                    onBack = { internalNavController.popBackStack() },
+                )
+            }
             composable(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) {
+                // Scope VM vào entry HOME (startDestination, luôn sống) để paymentResult
+                // còn đọc được sau khi popUpTo GATEWAY_TOPUP inclusive sang RESULT.
+                val homeEntry =
+                    remember {
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_HOME)
+                    }
+                val topUpViewModel: GatewayTopUpViewModel = hiltViewModel(homeEntry)
                 GatewayTopUpScreen(
                     onPaymentFinished = {
-                        internalNavController.navigate(FinDRoutes.CUSTOMER_PAYMENT_RESULT)
+                        // Xóa sạch màn nhập payment/OTP khỏi backstack (plan E2E)
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_PAYMENT_RESULT) {
+                            popUpTo(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) { inclusive = true }
+                        }
                     },
+                    viewModel = topUpViewModel,
                 )
             }
             composable(FinDRoutes.CUSTOMER_PAYMENT_RESULT) {
-                // ViewModel scope vào entry GATEWAY_TOPUP → đọc paymentResult vừa lưu
-                val topUpEntry =
+                val homeEntry =
                     remember {
-                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_GATEWAY_TOPUP)
+                        internalNavController.getBackStackEntry(FinDRoutes.CUSTOMER_HOME)
                     }
-                val topUpViewModel: GatewayTopUpViewModel = hiltViewModel(topUpEntry)
+                val topUpViewModel: GatewayTopUpViewModel = hiltViewModel(homeEntry)
                 val result = topUpViewModel.uiState.collectAsState().value.paymentResult
                 if (result != null) {
                     PaymentResultScreen(
@@ -318,12 +424,16 @@ fun CustomerScaffold(
                         onDoneToHome = {
                             topUpViewModel.clearPaymentResult()
                             internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
-                                popUpTo(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) { inclusive = true }
+                                popUpTo(FinDRoutes.CUSTOMER_HOME) { inclusive = false }
+                                launchSingleTop = true
                             }
                         },
                         onRetryPayment = {
                             topUpViewModel.clearPaymentResult()
-                            internalNavController.popBackStack()
+                            // Quay lại form nạp mới tinh — không hồi sinh phiên cũ
+                            internalNavController.navigate(FinDRoutes.CUSTOMER_GATEWAY_TOPUP) {
+                                popUpTo(FinDRoutes.CUSTOMER_PAYMENT_RESULT) { inclusive = true }
+                            }
                         },
                     )
                 }
@@ -363,7 +473,7 @@ fun PlaceholderScreen(
         if (onLogout != null) {
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
             com.haitech.find.core.designsystem.component.FinDButton(
-                text = "Đăng xuất",
+                text = stringResource(R.string.common_logout),
                 onClick = onLogout,
             )
         }

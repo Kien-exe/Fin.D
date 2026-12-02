@@ -83,6 +83,7 @@ class FirebaseTransactionRepositoryImpl
                             FIELD_BANK_CODE to request.bankCode,
                             FIELD_AMOUNT to request.amount.amountVnd,
                             FIELD_NOTE to request.note,
+                            FIELD_FACE_VERIFY_TOKEN to request.faceVerifyToken,
                         ),
                     )
             ) {
@@ -137,7 +138,7 @@ class FirebaseTransactionRepositoryImpl
 
         private suspend fun callFunction(
             functionName: String,
-            payload: Map<String, Any>,
+            payload: Map<String, Any?>,
         ): FinDResult<Map<String, Any?>> =
             runCatching {
                 functions.getHttpsCallable(functionName).call(payload).await().data
@@ -185,6 +186,7 @@ class FirebaseTransactionRepositoryImpl
             const val FIELD_OTP_CODE = "otpCode"
             const val FIELD_TX_ID = "txId"
             const val FIELD_TXN_ID = "txnId"
+            const val FIELD_FACE_VERIFY_TOKEN = "faceVerifyToken"
             const val FIELD_RECIPIENT_NAME = "recipientName"
             const val FIELD_BANK_SHORT_NAME = "bankShortName"
             const val FIELD_FEE_VND = "feeVnd"

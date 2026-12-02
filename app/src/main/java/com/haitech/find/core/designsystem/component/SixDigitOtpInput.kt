@@ -2,6 +2,7 @@ package com.haitech.find.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,9 +28,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.haitech.find.core.designsystem.theme.FinDBorder
-import com.haitech.find.core.designsystem.theme.FinDEmeraldAccent
+import com.haitech.find.core.designsystem.theme.FinDBrutal
 import com.haitech.find.core.designsystem.theme.FinDNumericStyles
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import kotlin.math.roundToInt
 
 private const val OTP_LENGTH = 6
@@ -37,6 +39,9 @@ private const val OTP_LENGTH = 6
 /**
  * 6 ô nhập OTP chuyên dụng: JetBrains Mono (tnum), Haptic mỗi lần gõ số,
  * rung lắc Shake ~150ms khi sai mã.
+ *
+ * Ô nhập dùng viền nét dày 2.dp đặc trưng Neo-Brutalism (thay cho viền mảnh 1.dp cũ).
+ * Signature được giữ nguyên để không phá vỡ các màn hình hiện tại.
  */
 @Composable
 fun SixDigitOtpInput(
@@ -46,6 +51,7 @@ fun SixDigitOtpInput(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    val finD = LocalFinDColors.current
     val haptic = LocalHapticFeedback.current
     val shakeOffset = remember { Animatable(0f) }
 
@@ -85,27 +91,28 @@ fun SixDigitOtpInput(
                         val isFocused = index == otpValue.length && enabled
                         val borderColor =
                             when {
-                                errorMessage != null -> MaterialTheme.colorScheme.error
-                                isFocused -> FinDEmeraldAccent
-                                char.isNotEmpty() -> MaterialTheme.colorScheme.primary
-                                else -> FinDBorder
+                                errorMessage != null -> finD.error
+                                isFocused -> finD.primary
+                                char.isNotEmpty() -> finD.primary
+                                else -> finD.border
                             }
 
                         Box(
                             modifier =
                                 Modifier
                                     .size(width = 46.dp, height = 54.dp)
+                                    .background(color = finD.surface, shape = RoundedCornerShape(FinDRadii.Input))
                                     .border(
-                                        width = if (isFocused || errorMessage != null) 2.dp else 1.dp,
+                                        width = FinDBrutal.BorderWidth,
                                         color = borderColor,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(FinDRadii.Input),
                                     ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = char,
                                 style = FinDNumericStyles.HeadingNumber,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = finD.text,
                             )
                         }
                     }
@@ -117,7 +124,7 @@ fun SixDigitOtpInput(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = errorMessage,
-                color = MaterialTheme.colorScheme.error,
+                color = finD.error,
                 style = MaterialTheme.typography.labelSmall,
             )
         }

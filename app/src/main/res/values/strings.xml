@@ -1,3 +1,185 @@
 <resources>
     <string name="app_name">Fin.D</string>
+
+    <!-- ===== App Settings (Cài đặt ứng dụng) ===== -->
+    <string name="settings_title">Cài đặt ứng dụng</string>
+    <string name="settings_appearance">Giao diện</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_vi">VI</string>
+    <string name="settings_language_en">EN</string>
+
+    <!-- ===== Common ===== -->
+    <string name="common_back">Quay lại</string>
+    <string name="common_logout">Đăng xuất</string>
+    <string name="common_cancel">Huỷ</string>
+    <string name="common_save_changes">Lưu thay đổi</string>
+    <string name="common_edit">Chỉnh sửa</string>
+    <string name="common_retry">Thử lại</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_send">Gửi</string>
+    <string name="common_close">Đóng</string>
+
+    <!-- ===== Bottom Navigation ===== -->
+    <string name="tab_accounts">Trang chủ</string>
+    <string name="tab_utilities">Tiện ích</string>
+    <string name="tab_map">Bản đồ</string>
+    <string name="tab_chat">AI Chat</string>
+    <string name="tab_profile">Hồ sơ</string>
+
+    <!-- ===== Officer Portal ===== -->
+    <string name="officer_portal_title">Fin.D Officer Portal</string>
+    <string name="officer_tab_customers">Khách hàng</string>
+    <string name="officer_tab_ekyc">Duyệt eKYC</string>
+    <string name="officer_tab_rates">Lãi suất</string>
+
+    <!-- ===== Auth / Login ===== -->
+    <string name="auth_welcome_back">Chào mừng trở lại</string>
+    <string name="auth_login_subtitle">Đăng nhập tài khoản ngân hàng số Fin.D</string>
+    <string name="auth_email_label">Email đăng nhập</string>
+    <string name="auth_password_label">Mật khẩu</string>
+    <string name="auth_hide_password">Ẩn mật khẩu</string>
+    <string name="auth_show_password">Hiện mật khẩu</string>
+    <string name="auth_forgot_password">Quên mật khẩu?</string>
+    <string name="auth_login_action">Đăng nhập</string>
+    <string name="auth_security_footer">Bảo mật tài khoản với eKYC và xác thực Smart OTP.</string>
+
+    <!-- ===== Account Dashboard ===== -->
+    <string name="dashboard_greeting_morning">Chào buổi sáng,</string>
+    <string name="dashboard_greeting_hello">Xin chào, %1$s</string>
+    <string name="dashboard_total_assets">TỔNG TÀI SẢN</string>
+    <string name="dashboard_hide_balance">Ẩn số dư</string>
+    <string name="dashboard_show_balance">Hiện số dư</string>
+    <string name="dashboard_primary_checking">TK Thanh toán chính</string>
+    <string name="dashboard_transfer_action">Chuyển</string>
+    <string name="dashboard_account_list">DANH SÁCH TÀI KHOẢN</string>
+    <string name="dashboard_account_count">%1$s tài khoản</string>
+    <string name="dashboard_quick_transfer">Chuyển tiền</string>
+    <string name="dashboard_quick_history">Lịch sử GD</string>
+    <string name="dashboard_quick_topup">Nạp cổng</string>
+    <string name="dashboard_account_checking">TK Thanh toán</string>
+    <string name="dashboard_account_saving">TK Tiết kiệm</string>
+    <string name="dashboard_account_loan">Dư nợ khoản vay</string>
+    <string name="dashboard_deposit_withdraw">Nạp / Rút →</string>
+    <string name="dashboard_rate_per_year">%1$.1f%%/năm</string>
+    <string name="dashboard_estimated_interest">Tiền lãi dự kiến / tháng</string>
+    <string name="dashboard_cycle_monthly">Hàng tháng</string>
+    <string name="dashboard_cycle_biweekly">2 tuần / lần</string>
+    <string name="dashboard_next_payment">Khoản trả kỳ tới:</string>
+    <string name="dashboard_payment_per_month">%1$s / tháng</string>
+    <string name="dashboard_payment_biweekly">%1$s / 2 tuần</string>
+
+    <!-- ===== Customer Profile ===== -->
+    <string name="profile_contact_info">Thông tin liên hệ</string>
+    <string name="profile_ekyc_verify">Xác thực eKYC</string>
+    <string name="profile_badge_editing">Đang chỉnh sửa</string>
+    <string name="profile_badge_self_editable">Tự chỉnh sửa</string>
+    <string name="profile_identity_info">Thông tin định danh</string>
+    <string name="profile_badge_staff_support">Cần NV hỗ trợ</string>
+    <string name="profile_security_account">Bảo mật &amp; Tài khoản</string>
+    <string name="profile_full_name">Họ và tên</string>
+    <string name="profile_phone">Số điện thoại</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_address">Địa chỉ thường trú</string>
+    <string name="profile_customer_code">Mã khách hàng</string>
+    <string name="profile_legal_name">Họ tên pháp lý</string>
+    <string name="profile_ekyc_status">Trạng thái eKYC</string>
+    <string name="profile_identity_note">Để thay đổi CCCD, họ tên pháp lý hoặc ngày sinh, vui lòng yêu cầu Nhân viên ngân hàng hỗ trợ.</string>
+    <string name="profile_ekyc_prompt">Hoàn tất xác thực danh tính để sử dụng đầy đủ các tính năng của Fin.D.</string>
+    <string name="profile_ekyc_capture">Chụp ảnh eKYC</string>
+    <string name="profile_biometric_login">Đăng nhập sinh trắc học</string>
+    <string name="profile_biometric_method">FaceID / Vân tay</string>
+    <string name="profile_change_password_pin">Đổi mật khẩu</string>
+    <string name="profile_ekyc_unverified">Chưa xác thực</string>
+    <string name="profile_ekyc_pending">Đang chờ duyệt</string>
+    <string name="profile_ekyc_verified">Đã xác thực</string>
+
+    <!-- ===== Transfer ===== -->
+    <string name="transfer_title">Chuyển tiền</string>
+    <string name="transfer_recent_recipients">NGƯỜI NHẬN GẦN ĐÂY</string>
+    <string name="transfer_recipient_internal">Số tài khoản Fin.D</string>
+    <string name="transfer_recipient_external">Số tài khoản ngân hàng nhận</string>
+    <string name="transfer_bank_internal">Fin.D • Nội bộ</string>
+    <string name="transfer_bank_interbank">%1$s • Liên ngân hàng</string>
+    <string name="transfer_amount_label">Số tiền chuyển (VND)</string>
+    <string name="transfer_note_label">Nội dung chuyển tiền</string>
+    <string name="transfer_continue">Tiếp tục</string>
+    <string name="transfer_source">NGUỒN • %1$s</string>
+    <string name="transfer_available">KHẢ DỤNG</string>
+    <string name="transfer_mode_internal">Nội bộ Fin.D</string>
+    <string name="transfer_mode_interbank">Liên ngân hàng</string>
+    <string name="transfer_quick_100k">100K</string>
+    <string name="transfer_quick_500k">500K</string>
+    <string name="transfer_quick_1tr">1TR</string>
+    <string name="transfer_quick_5tr">5TR</string>
+
+    <!-- ===== Utilities ===== -->
+    <string name="utilities_title">Tiện ích thanh toán</string>
+    <string name="utilities_subtitle">7 danh mục hóa đơn &amp; dịch vụ liên kết</string>
+    <string name="utilities_search_label">Tìm kiếm</string>
+    <string name="utilities_search_placeholder">Tìm điện, nước, vé phim, TMĐT...</string>
+    <string name="utilities_transfer_shortcut">Chuyển tiền</string>
+    <string name="utilities_transfer_shortcut_subtitle">Chuyển khoản nội bộ &amp; liên ngân hàng</string>
+    <string name="utilities_badge_new">MỚI</string>
+    <string name="utilities_empty_icon_desc">Không có kết quả</string>
+    <string name="utilities_empty_title">Không tìm thấy dịch vụ phù hợp</string>
+    <string name="utilities_cat_mobile_topup_title">Điện thoại</string>
+    <string name="utilities_cat_mobile_topup_subtitle">Nạp tiền / Data</string>
+    <string name="utilities_cat_electricity_title">Hóa đơn điện</string>
+    <string name="utilities_cat_electricity_subtitle">EVN toàn quốc</string>
+    <string name="utilities_cat_water_title">Hóa đơn nước</string>
+    <string name="utilities_cat_water_subtitle">Cấp nước sinh hoạt</string>
+    <string name="utilities_cat_flight_title">Vé máy bay</string>
+    <string name="utilities_cat_flight_subtitle">Nội địa &amp; Quốc tế</string>
+    <string name="utilities_cat_hotel_title">Khách sạn</string>
+    <string name="utilities_cat_hotel_subtitle">Đặt phòng nhanh</string>
+    <string name="utilities_cat_movie_title">Vé xem phim</string>
+    <string name="utilities_cat_movie_subtitle">Sơ đồ chọn ghế</string>
+    <string name="utilities_cat_ecommerce_title">Mua sắm / TMĐT</string>
+    <string name="utilities_cat_ecommerce_subtitle">Thanh toán sàn thương mại điện tử</string>
+
+    <!-- ===== Branch Map ===== -->
+    <string name="map_marker_your_location">Vị trí của bạn</string>
+    <string name="map_permission_title">Cần quyền truy cập vị trí (GPS)</string>
+    <string name="map_permission_message">Fin.D cần vị trí của bạn để tìm chi nhánh ngân hàng gần nhất và gợi ý đường đi bộ ngắn nhất.</string>
+    <string name="map_grant_location">Cấp quyền vị trí</string>
+    <string name="map_view_fallback">Xem chi nhánh tại trung tâm TP.HCM</string>
+    <string name="map_title">Chi nhánh Fin.D</string>
+    <string name="map_branch_count">%1$s chi nhánh gần bạn nhất</string>
+    <string name="map_shortest_walk">Đường đi bộ ngắn nhất</string>
+    <string name="map_route_summary">%1$s phút • %2$s</string>
+    <string name="map_nearest">Gần nhất</string>
+    <string name="map_branch_label">Chi nhánh</string>
+    <string name="map_open_hours">Giờ làm việc: %1$s</string>
+    <string name="map_hotline">Hotline: %1$s</string>
+    <string name="map_walking_info">Đi bộ: %1$s phút (%2$s)</string>
+    <string name="map_navigate_walk">Dẫn đường đi bộ ngắn nhất</string>
+
+    <!-- ===== AI Chat ===== -->
+    <string name="chat_assistant_title">Trợ lý Fin.D</string>
+    <string name="chat_assistant_subtitle">AI Hỗ trợ giao dịch 24/7</string>
+    <string name="chat_sender_you">Bạn</string>
+    <string name="chat_sender_ai">Trợ lý AI</string>
+    <string name="chat_send_failed_retry">Gửi thất bại • Thử lại</string>
+    <string name="chat_input_placeholder">Nhập câu hỏi cho Fin.D...</string>
+    <string name="chat_send_desc">Gửi tin nhắn cho trợ lý Fin.D AI</string>
+    <string name="chat_avatar_desc">Trợ lý tài chính Fin.D AI</string>
+    <string name="chat_welcome_title">Xin chào! Tôi là Fin.D AI</string>
+    <string name="chat_welcome_message">Hỏi tôi về số dư, hóa đơn tháng này, nạp điện thoại hoặc tìm chi nhánh gần nhất.</string>
+
+    <!-- ===== Officer Customers ===== -->
+    <string name="officer_customer_list_title">Danh sách khách hàng</string>
+    <string name="officer_kpi_pending">Chờ eKYC</string>
+    <string name="officer_kpi_verified">Đã xác thực</string>
+    <string name="officer_table_header_customer">KHÁCH HÀNG</string>
+    <string name="officer_table_header_phone_ekyc">SĐT / EKYC</string>
+    <string name="officer_select_all_desc">Chọn tất cả khách hàng</string>
+    <string name="officer_select_one_desc">Chọn %1$s</string>
+    <string name="officer_bulk_selected">Đã chọn %1$s khách hàng</string>
+    <string name="officer_bulk_clear">Bỏ chọn</string>
+    <string name="officer_create_customer_desc">Tạo khách hàng mới</string>
+    <string name="officer_ekyc_unverified">Chưa eKYC</string>
+    <string name="officer_ekyc_pending">Chờ duyệt</string>
+    <string name="officer_ekyc_verified">Đã duyệt</string>
 </resources>

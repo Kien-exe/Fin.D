@@ -4,6 +4,9 @@ import android.util.Log
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GetTokenResult
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.haitech.find.core.data.toFinDError
 import com.haitech.find.core.domain.FinDError
@@ -101,7 +104,7 @@ class FirebaseAuthRepositoryImpl
             forceRefreshToken: Boolean,
         ): UserProfile? {
             val user = firebaseAuth.currentUser ?: return null
-            val tokenResult = user.getIdToken(forceRefreshToken).await()
+            val tokenResult = fetchIdTokenOrNull(user, forceRefreshToken) ?: return null
             val claimRole = tokenResult.claims["role"] as? String
 
             val role =
@@ -111,8 +114,7 @@ class FirebaseAuthRepositoryImpl
                     else -> return null // Chặn truy cập nếu chưa có Custom Claim hợp lệ
                 }
 
-            val doc = firestore.collection(COLLECTION_USERS).document(uid).get().await()
-            if (!doc.exists()) return null
+            val doc = fetchUserDocOrNull(uid)?.takeIf { it.exists() } ?: return null
 
             val ekyc =
                 runCatching {
@@ -129,6 +131,32 @@ class FirebaseAuthRepositoryImpl
                 ekycFaceImageUrl = doc.getString(FIELD_EKYC_FACE_URL),
             )
         }
+
+        private suspend fun fetchIdTokenOrNull(
+            user: FirebaseUser,
+            forceRefreshToken: Boolean,
+        ): GetTokenResult? =
+            try {
+                user.getIdToken(forceRefreshToken).await()
+            } catch (e: FirebaseException) {
+                Log.w(TAG, "getIdToken failed", e)
+                firebaseAuth.signOut()
+                null
+            } catch (e: java.io.IOException) {
+                Log.w(TAG, "getIdToken network error", e)
+                null
+            }
+
+        private suspend fun fetchUserDocOrNull(uid: String): DocumentSnapshot? =
+            try {
+                firestore.collection(COLLECTION_USERS).document(uid).get().await()
+            } catch (e: FirebaseException) {
+                Log.w(TAG, "fetch user doc failed", e)
+                null
+            } catch (e: java.io.IOException) {
+                Log.w(TAG, "fetch user doc network error", e)
+                null
+            }
 
         private companion object {
             const val TAG = "FirebaseAuthRepo"

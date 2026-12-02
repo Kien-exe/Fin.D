@@ -17,7 +17,7 @@ class SubmitEkycFaceUseCase
             if (submission.targetCustomerUid.isBlank()) {
                 return FinDResult.Failure(FinDError.Unknown("Thiếu định danh khách hàng"))
             }
-            if (submission.imageBytes.isEmpty()) {
+            if (submission.faceImageBase64.isEmpty()) {
                 return FinDResult.Failure(FinDError.Unknown("Ảnh khuôn mặt không hợp lệ"))
             }
             if (submission.passedLivenessSteps.isEmpty()) {

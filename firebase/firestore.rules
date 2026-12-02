@@ -98,6 +98,28 @@ service cloud.firestore {
             allow write: if false;
         }
 
+        // ---------- ekyc_profiles: hồ sơ sinh trắc học ----------
+        // Đọc: chính chủ + Bank Officer. Ghi: CHỈ Cloud Functions (enrollEkycProfile).
+        // Chứa imageBase64 + embedding — client không được tự sửa (chống giả mạo).
+        match /ekyc_profiles/{uid} {
+            allow read: if isOwner(uid) || isOfficer();
+            allow write: if false;
+        }
+
+        // ---------- face_verify_sessions: token xác thực mặt GD giá trị cao ----------
+        // CHỈ Admin SDK — client không đọc/ghi (chống replay/tự cấp token).
+        match /face_verify_sessions/{token} {
+            allow read, write: if false;
+        }
+
+        // ---------- payment_sessions: phiên nạp qua cổng thanh toán ----------
+        // Đọc: chủ phiên (app lắng nghe realtime trạng thái SUCCESS/FAILED).
+        // Ghi: CHỈ Cloud Functions/webhook — số dư không bao giờ đổi phía client.
+        match /payment_sessions/{sessionId} {
+            allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+            allow write: if false;
+        }
+
         // ---------- otp_sessions & idempotency_keys: CHỈ Admin SDK (Cloud Functions) ----------
         // Client tuyệt đối không đọc/ghi — chống trộm OTP và replay idempotency key.
         match /otp_sessions/{uid} {
@@ -105,6 +127,22 @@ service cloud.firestore {
         }
         match /idempotency_keys/{key} {
             allow read, write: if false;
+        }
+
+        // ---------- Sprint 6 Dev B: tiện ích & biên lai ----------
+        // utility_bills / movie_showtimes: client KHÔNG đọc/ghi trực tiếp —
+        // tra cứu qua inquireUtilityBill, thanh toán qua payUtilityWithOtp.
+        match /utility_bills/{billId} {
+            allow read, write: if false;
+        }
+        match /movie_showtimes/{showtimeId} {
+            allow read, write: if false;
+        }
+        // utility_receipts: biên lai do payUtilityWithOtp sinh — đọc chủ sở hữu + Officer.
+        match /utility_receipts/{txId} {
+            allow read: if isOfficer()
+                || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+            allow write: if false;
         }
 
         // ---------- Mặc định: từ chối tất cả ----------

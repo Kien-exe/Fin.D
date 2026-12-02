@@ -19,6 +19,7 @@ class CreateGatewayTopUpUseCase
             provider: PaymentProvider,
             amount: Money,
             idempotencyKey: String,
+            otpCode: String,
         ): FinDResult<GatewayTopUpSession> {
             if (targetAccountId.isBlank()) {
                 return FinDResult.Failure(FinDError.Unknown("Chưa chọn tài khoản nhận tiền"))
@@ -34,6 +35,7 @@ class CreateGatewayTopUpUseCase
                 provider = provider,
                 amount = amount,
                 idempotencyKey = idempotencyKey,
+                otpCode = otpCode,
             )
         }
 

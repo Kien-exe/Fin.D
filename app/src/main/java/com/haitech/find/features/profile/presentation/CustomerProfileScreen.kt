@@ -1,30 +1,30 @@
 package com.haitech.find.features.profile.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,8 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.haitech.find.R
+import com.haitech.find.core.designsystem.component.FinDAppSettingsCard
 import com.haitech.find.core.designsystem.component.FinDButton
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.FinDTextField
@@ -41,18 +48,28 @@ import com.haitech.find.core.designsystem.component.FinDToastHost
 import com.haitech.find.core.designsystem.component.ShimmerBox
 import com.haitech.find.core.designsystem.component.ToastData
 import com.haitech.find.core.designsystem.component.ToastType
-import com.haitech.find.core.designsystem.theme.EmeraldPrimary
-import com.haitech.find.core.designsystem.theme.ErrorRed
-import com.haitech.find.core.designsystem.theme.NavyDark
-import com.haitech.find.core.designsystem.theme.SuccessGreen
-import com.haitech.find.core.designsystem.theme.WarningAmber
+import com.haitech.find.core.designsystem.icon.FinDIcons
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDNumericStyles
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
+import com.haitech.find.core.settings.LocalAppSettings
 import com.haitech.find.features.auth.domain.contract.EkycStatus
 import com.haitech.find.features.profile.domain.contract.CustomerProfile
 
+/** Pastel Indigo #E0E7FF — icon-box sinh trắc học (chưa có token tương ứng trong bộ màu). */
+private val IndigoPastel = Color(0xFFE0E7FF)
+
 /**
- * CustomerProfileScreen — xem/sửa hồ sơ cá nhân, hiển thị trạng thái eKYC và cho phép đăng xuất.
+ * CustomerProfileScreen — Hồ sơ cá nhân Customer (SCREEN 3 của `change ui.html`).
  *
- * Áp dụng đủ 4 trạng thái DoD qua [FinDStateHandler] (Shimmer / Empty / Error + Thử lại / Happy Path).
+ * Tách rõ 2 vùng nghiệp vụ:
+ *  - **Thông tin liên hệ** (badge "Tự chỉnh sửa"): Họ tên / SĐT / Địa chỉ sửa được, Email chỉ đọc.
+ *  - **Thông tin định danh** (badge "Cần NV hỗ trợ"): chỉ hiển thị field có thật trong model
+ *    (mã khách hàng, họ tên pháp lý, trạng thái eKYC) + ghi chú liên hệ nhân viên.
+ *
+ * Giữ nguyên signature + [FinDStateHandler] (Loading/Empty/Error) + [FinDToastHost] + logic `isEditing`.
  */
 @Composable
 fun CustomerProfileScreen(
@@ -61,12 +78,18 @@ fun CustomerProfileScreen(
     modifier: Modifier = Modifier,
     viewModel: CustomerProfileViewModel = hiltViewModel(),
 ) {
+    val finD = LocalFinDColors.current
     val uiState by viewModel.uiState.collectAsState()
     val isEditing by viewModel.isEditing.collectAsState()
     val form by viewModel.form.collectAsState()
     val feedback by viewModel.feedback.collectAsState()
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(finD.bg),
+    ) {
         FinDStateHandler(
             state = uiState,
             onRetry = { viewModel.loadProfile() },
@@ -77,30 +100,32 @@ fun CustomerProfileScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    item { ProfileHeader(profile) }
-                    item { EkycStatusCard(profile.ekycStatus, onNavigateEkyc) }
+                    item { ProfileHeroCard(profile) }
+
                     item {
-                        if (isEditing) {
-                            ProfileEditCard(
-                                form = form,
-                                onFullNameChange = viewModel::onFullNameChange,
-                                onPhoneChange = viewModel::onPhoneChange,
-                                onAddressChange = viewModel::onAddressChange,
-                                onSave = viewModel::save,
-                                onCancel = viewModel::cancelEditing,
-                            )
-                        } else {
-                            ProfileInfoCard(
-                                profile = profile,
-                                onEdit = viewModel::startEditing,
-                            )
-                        }
+                        ContactSection(
+                            profile = profile,
+                            isEditing = isEditing,
+                            form = form,
+                            onFullNameChange = viewModel::onFullNameChange,
+                            onPhoneChange = viewModel::onPhoneChange,
+                            onAddressChange = viewModel::onAddressChange,
+                            onEdit = viewModel::startEditing,
+                            onSave = viewModel::save,
+                            onCancel = viewModel::cancelEditing,
+                        )
                     }
+
+                    item { IdentityInfoCard(profile) }
+
+                    item { EkycActionCard(status = profile.ekycStatus, onNavigateEkyc = onNavigateEkyc) }
+
+                    item { FinDAppSettingsCard() }
+
                     item {
-                        FinDButton(
-                            text = "Đăng xuất",
-                            onClick = onLogout,
-                            modifier = Modifier.fillMaxWidth(),
+                        SecurityAccountCard(
+                            onLogout = onLogout,
+                            onChangePassword = viewModel::sendPasswordResetEmail,
                         )
                     }
                 }
@@ -121,208 +146,553 @@ fun CustomerProfileScreen(
 }
 
 @Composable
-private fun ProfileHeader(profile: CustomerProfile) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = NavyDark),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(EmeraldPrimary.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = EmeraldPrimary,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column {
-                Text(
-                    text = profile.fullName,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = profile.email,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.7f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun EkycStatusCard(
-    status: EkycStatus,
-    onNavigateEkyc: () -> Unit,
-) {
-    val visual = status.toVisual()
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = "Trạng thái eKYC", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = visual.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = visual.color,
-                )
-            }
-            if (status != EkycStatus.VERIFIED) {
-                Spacer(modifier = Modifier.height(12.dp))
-                FinDButton(
-                    text = "Chụp ảnh eKYC",
-                    onClick = onNavigateEkyc,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileInfoCard(
-    profile: CustomerProfile,
-    onEdit: () -> Unit,
-) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = "Thông tin cá nhân", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Sửa")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            InfoRow(label = "Họ và tên", value = profile.fullName)
-            InfoRow(label = "Số điện thoại", value = profile.phone)
-            InfoRow(label = "Địa chỉ", value = profile.address)
-        }
-    }
-}
-
-@Composable
-private fun InfoRow(
-    label: String,
-    value: String,
-) {
+private fun ProfileHeroCard(profile: CustomerProfile) {
+    val finD = LocalFinDColors.current
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.Card,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                )
+                .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .neoBrutalistSurface(
+                        backgroundColor = finD.heroBg,
+                        borderColor = finD.border,
+                        shadowColor = finD.heroShadow,
+                        cornerRadius = FinDRadii.CardSmall,
+                        borderWidth = FinDBrutal.BorderWidth,
+                        shadowOffset = FinDBrutal.ShadowOffsetSmall,
+                    )
+                    .size(56.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = FinDIcons.User,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = profile.fullName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                color = finD.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "CIF-${profile.uid}",
+                style = FinDNumericStyles.MetaNumber,
+                fontWeight = FontWeight.Bold,
+                color = finD.textMuted,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(FinDRadii.Badge))
+                        .background(profile.ekycStatus.badgeColor())
+                        .border(FinDBrutal.BadgeBorderWidth, finD.border, RoundedCornerShape(FinDRadii.Badge))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    imageVector = if (profile.ekycStatus == EkycStatus.VERIFIED) FinDIcons.Check else FinDIcons.AlertCircle,
+                    contentDescription = null,
+                    tint = finD.text,
+                    modifier = Modifier.size(12.dp),
+                )
+                Text(
+                    text = "eKYC ${profile.ekycStatus.label()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = finD.text,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EkycActionCard(
+    status: EkycStatus,
+    onNavigateEkyc: () -> Unit,
+) {
+    if (status == EkycStatus.VERIFIED) {
+        return
+    }
+    val finD = LocalFinDColors.current
+    SectionCard(
+        title = stringResource(R.string.profile_ekyc_verify),
+        badgeText = status.label(),
+        badgeColor = status.badgeColor(),
     ) {
         Text(
-            text = label,
+            text = stringResource(R.string.profile_ekyc_prompt),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            color = finD.textMuted,
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
+        FinDButton(
+            text = stringResource(R.string.profile_ekyc_capture),
+            onClick = onNavigateEkyc,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
 @Composable
-private fun ProfileEditCard(
+private fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    badgeText: String? = null,
+    badgeColor: Color = Color.Unspecified,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.Card,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                )
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Black,
+                color = finD.text,
+                modifier = Modifier.weight(1f),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (badgeText != null) {
+                    ProfileBadge(text = badgeText, color = badgeColor)
+                }
+                action?.invoke()
+            }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun ProfileBadge(
+    text: String,
+    color: Color,
+) {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(FinDRadii.Badge))
+                .background(color)
+                .border(FinDBrutal.BadgeBorderWidth, finD.border, RoundedCornerShape(FinDRadii.Badge))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = finD.text,
+        )
+    }
+}
+
+@Composable
+private fun ContactSection(
+    profile: CustomerProfile,
+    isEditing: Boolean,
     form: ProfileForm,
     onFullNameChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onAddressChange: (String) -> Unit,
+    onEdit: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth(),
+    val finD = LocalFinDColors.current
+    SectionCard(
+        title = stringResource(R.string.profile_contact_info),
+        badgeText =
+            if (isEditing) {
+                stringResource(R.string.profile_badge_editing)
+            } else {
+                stringResource(R.string.profile_badge_self_editable)
+            },
+        badgeColor = if (isEditing) finD.accentSoft else finD.accentBlue,
+        action = { if (!isEditing) EditChip(onClick = onEdit) },
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Chỉnh sửa thông tin", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(12.dp))
-
+        if (isEditing) {
             FinDTextField(
                 value = form.fullName,
                 onValueChange = onFullNameChange,
-                label = "Họ và tên",
+                label = stringResource(R.string.profile_full_name),
             )
-            Spacer(modifier = Modifier.height(12.dp))
-
             FinDTextField(
                 value = form.phone,
                 onValueChange = onPhoneChange,
-                label = "Số điện thoại",
+                label = stringResource(R.string.profile_phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
-            Spacer(modifier = Modifier.height(12.dp))
-
+            // Email chỉ đọc — ProfileForm không hỗ trợ sửa email.
+            ReadOnlyField(label = stringResource(R.string.profile_email), value = profile.email)
             FinDTextField(
                 value = form.address,
                 onValueChange = onAddressChange,
-                label = "Địa chỉ",
+                label = stringResource(R.string.profile_address),
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
+                FinDButton(
+                    text = stringResource(R.string.common_cancel),
                     onClick = onCancel,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text("Huỷ")
-                }
+                    colors = ButtonDefaults.buttonColors(containerColor = finD.surface, contentColor = finD.text),
+                )
                 FinDButton(
-                    text = "Lưu",
+                    text = stringResource(R.string.common_save_changes),
                     onClick = onSave,
                     modifier = Modifier.weight(1f),
                 )
             }
+        } else {
+            ReadOnlyField(label = stringResource(R.string.profile_full_name), value = profile.fullName)
+            ReadOnlyField(label = stringResource(R.string.profile_phone), value = profile.phone, mono = true)
+            ReadOnlyField(label = stringResource(R.string.profile_email), value = profile.email)
+            ReadOnlyField(label = stringResource(R.string.profile_address), value = profile.address)
         }
+    }
+}
+
+@Composable
+private fun EditChip(onClick: () -> Unit) {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            Modifier
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(FinDRadii.Button))
+                .background(finD.primary)
+                .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.Button))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.common_edit),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = finD.onPrimary,
+        )
+    }
+}
+
+@Composable
+private fun ReadOnlyField(
+    label: String,
+    value: String,
+    mono: Boolean = false,
+) {
+    val finD = LocalFinDColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = finD.textMuted,
+        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(FinDRadii.Input))
+                    .background(finD.surfaceAlt)
+                    .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.Input))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = value.ifBlank { "—" },
+                style = if (mono) FinDNumericStyles.BodyNumber else MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = finD.text,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IdentityInfoCard(profile: CustomerProfile) {
+    val finD = LocalFinDColors.current
+    SectionCard(
+        title = stringResource(R.string.profile_identity_info),
+        badgeText = stringResource(R.string.profile_badge_staff_support),
+        badgeColor = finD.accentSoft,
+    ) {
+        IdentityRow(
+            label = stringResource(R.string.profile_customer_code),
+            value = profile.uid.ifBlank { "—" },
+            mono = true,
+        )
+        RowDivider()
+        IdentityRow(label = stringResource(R.string.profile_legal_name), value = profile.fullName)
+        RowDivider()
+        IdentityRow(label = stringResource(R.string.profile_ekyc_status), value = profile.ekycStatus.label())
+        InfoNote(
+            text = stringResource(R.string.profile_identity_note),
+        )
+    }
+}
+
+@Composable
+private fun IdentityRow(
+    label: String,
+    value: String,
+    mono: Boolean = false,
+) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = finD.textMuted,
+        )
+        Text(
+            text = value,
+            style = if (mono) FinDNumericStyles.BodyNumber else MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = finD.text,
+        )
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(finD.border.copy(alpha = 0.2f)),
+    )
+}
+
+@Composable
+private fun InfoNote(text: String) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(FinDRadii.CardSmall))
+                .background(finD.surfaceAlt)
+                .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.CardSmall))
+                .padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = FinDIcons.AlertCircle,
+            contentDescription = null,
+            tint = finD.textMuted,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = finD.textMuted,
+        )
+    }
+}
+
+@Composable
+private fun SecurityAccountCard(
+    onLogout: () -> Unit,
+    onChangePassword: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    val appSettings = LocalAppSettings.current
+
+    SectionCard(title = stringResource(R.string.profile_security_account)) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(FinDRadii.CardSmall))
+                    .clickable { appSettings.onAppLockEnabledChange(!appSettings.appLockEnabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(FinDRadii.IconBox))
+                            .background(IndigoPastel)
+                            .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.IconBox)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = FinDIcons.Fingerprint,
+                        contentDescription = null,
+                        tint = finD.text,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Column {
+                    Text(
+                        text = stringResource(R.string.profile_biometric_login),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = finD.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.profile_biometric_method),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = finD.textMuted,
+                    )
+                }
+            }
+            NeoSwitch(checked = appSettings.appLockEnabled)
+        }
+
+        SurfaceActionButton(
+            icon = FinDIcons.Lock,
+            label = stringResource(R.string.profile_change_password_pin),
+            onClick = onChangePassword,
+        )
+
+        FinDButton(
+            text = stringResource(R.string.common_logout),
+            onClick = onLogout,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = finD.errorBg, contentColor = finD.error),
+        )
+    }
+}
+
+@Composable
+private fun NeoSwitch(checked: Boolean) {
+    val finD = LocalFinDColors.current
+    Box(
+        modifier =
+            Modifier
+                .width(44.dp)
+                .height(26.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (checked) finD.success else finD.surfaceAlt)
+                .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(13.dp))
+                .padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .border(1.dp, finD.border, CircleShape),
+        )
+    }
+}
+
+@Composable
+private fun SurfaceActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.Button,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                )
+                .clip(RoundedCornerShape(FinDRadii.Button))
+                .clickable(onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = finD.text,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = finD.text,
+            )
+        }
+        Icon(
+            imageVector = FinDIcons.ArrowRight,
+            contentDescription = null,
+            tint = finD.text,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
@@ -345,25 +715,37 @@ private fun ProfileShimmer() {
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(220.dp),
         )
         ShimmerBox(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(180.dp),
+                    .height(160.dp),
+        )
+        ShimmerBox(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(140.dp),
         )
     }
 }
 
-private data class EkycVisual(
-    val label: String,
-    val color: Color,
-)
-
-private fun EkycStatus.toVisual(): EkycVisual =
+@Composable
+private fun EkycStatus.label(): String =
     when (this) {
-        EkycStatus.UNVERIFIED -> EkycVisual("Chưa xác thực", ErrorRed)
-        EkycStatus.PENDING -> EkycVisual("Đang chờ duyệt", WarningAmber)
-        EkycStatus.VERIFIED -> EkycVisual("Đã xác thực", SuccessGreen)
+        EkycStatus.UNVERIFIED -> stringResource(R.string.profile_ekyc_unverified)
+        EkycStatus.PENDING -> stringResource(R.string.profile_ekyc_pending)
+        EkycStatus.VERIFIED -> stringResource(R.string.profile_ekyc_verified)
     }
+
+@Composable
+private fun EkycStatus.badgeColor(): Color {
+    val finD = LocalFinDColors.current
+    return when (this) {
+        EkycStatus.UNVERIFIED -> finD.accentCoral
+        EkycStatus.PENDING -> finD.accentSoft
+        EkycStatus.VERIFIED -> finD.accentMint
+    }
+}
