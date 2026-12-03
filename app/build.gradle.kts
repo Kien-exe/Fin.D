@@ -3,6 +3,12 @@ import java.util.Properties
 // Dev B: bật kết nối Firebase Emulator bằng `./gradlew installDebug -PuseFirebaseEmulator=true`.
 // Mặc định = false → app vẫn chạy FakeRepository (Dev A không bị ảnh hưởng).
 val useFirebaseEmulator = providers.gradleProperty("useFirebaseEmulator").orNull == "true"
+// Demo trên máy thật: `-PuseFirebaseProd=true` → Firebase impl trỏ PRODUCTION find-353a4
+// (không qua Emulator). Mặc định false → Fake repo như cũ.
+val useFirebaseProd = providers.gradleProperty("useFirebaseProd").orNull == "true"
+// Host emulator: mặc định 10.0.2.2 (Android emulator). Máy thật qua USB:
+// `-PuseFirebaseEmulator=true -PfirebaseEmulatorHost=127.0.0.1` + `adb reverse tcp:<port> tcp:<port>`.
+val firebaseEmulatorHost = providers.gradleProperty("firebaseEmulatorHost").orElse("10.0.2.2").get()
 
 // Release signing: đọc keystore.properties (đã gitignore — không hardcode mật khẩu).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -47,6 +53,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_FIREBASE_EMULATOR", useFirebaseEmulator.toString())
+        buildConfigField("boolean", "USE_FIREBASE_PROD", useFirebaseProd.toString())
+        buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
         // ${MAPS_API_KEY} trong AndroidManifest — điền key thật vào local.properties
         manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
         vectorDrawables {
@@ -80,6 +88,7 @@ android {
                     null // chưa có keystore → assembleRelease sẽ unsigned (cần tạo keystore.properties)
                 }
             buildConfigField("boolean", "USE_FIREBASE_EMULATOR", "false")
+            buildConfigField("boolean", "USE_FIREBASE_PROD", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

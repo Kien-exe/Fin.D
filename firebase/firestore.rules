@@ -32,11 +32,15 @@ service cloud.firestore {
             // Tạo/xóa: bắt buộc qua Cloud Function createCustomer (có set claims + audit).
             allow create, delete: if false;
 
-            // Sửa: chính chủ không được đổi role / ekycStatus / uid / createdByOfficerId.
-            // Officer sửa customer phải qua updateCustomerByOfficer (có audit_logs).
-            allow update: if isOwner(userId)
-                && !request.resource.data.diff(resource.data).affectedKeys()
-                    .hasAny(['role', 'ekycStatus', 'uid', 'createdByOfficerId']);
+            // Không client nào được sửa users trực tiếp. Customer gửi request qua callable;
+            // officer cập nhật qua Cloud Function có kiểm tra quyền và audit.
+            allow update: if false;
+        }
+
+        // Yêu cầu đổi hồ sơ: khách gửi qua callable, officer chỉ đọc và xử lý qua callable.
+        match /profile_change_requests/{requestId} {
+            allow read: if isOfficer();
+            allow write: if false;
         }
 
         // ---------- audit_logs: bất biến, append-only phía Server ----------

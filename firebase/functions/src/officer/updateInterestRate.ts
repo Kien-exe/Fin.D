@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 
 interface UpdateRatePayload {
     readonly accountId?: string; // Cập nhật cho 1 tài khoản SAVING cụ thể
@@ -13,7 +14,7 @@ interface UpdateRatePayload {
  *  - `rateId`: cập nhật bảng niêm yết `interest_rates/{rateId}`.
  * Mọi thay đổi đều ghi `audit_logs` (append-only, rules chặn client ghi).
  */
-export const updateInterestRate = onCall(async (request) => {
+export const updateInterestRate = onCall({ region: "asia-southeast1" }, async (request) => {
     if (!request.auth || request.auth.token.role !== "BANK_OFFICER") {
         throw new HttpsError("permission-denied", "Chỉ Bank Officer được phép thay đổi lãi suất.");
     }
@@ -27,7 +28,7 @@ export const updateInterestRate = onCall(async (request) => {
     }
 
     const db = admin.firestore();
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     const officerUid = request.auth.uid;
 
     await db.runTransaction(async (tx) => {

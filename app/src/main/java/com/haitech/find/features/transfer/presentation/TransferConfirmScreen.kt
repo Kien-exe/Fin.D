@@ -20,8 +20,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDButton
 import com.haitech.find.core.designsystem.component.FinDOfflineBanner
@@ -34,6 +36,8 @@ import com.haitech.find.core.designsystem.theme.FinDNumericStyles
 import com.haitech.find.core.designsystem.theme.FinDRadii
 import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.core.domain.Money
+import com.haitech.find.core.security.BiometricAvailability
+import com.haitech.find.core.security.BiometricUnlockManager
 import com.haitech.find.features.transaction.presentation.depositwithdraw.OtpVerificationBottomSheet
 
 /**
@@ -52,6 +56,28 @@ fun TransferConfirmScreen(
     val uiState by viewModel.uiState.collectAsState()
     val amount = Money(uiState.amountInput.toLongOrNull() ?: 0L)
     val finD = LocalFinDColors.current
+    val context = LocalContext.current
+
+    // Step-up auth: vân tay/khuôn mặt hoặc mã PIN thiết bị đã cài — bắt buộc
+    // trước khi pipeline initiateTransfer → requestOtp được gọi.
+    val onConfirmClick = {
+        val activity = context as? FragmentActivity
+        if (activity == null) {
+            viewModel.proceedToOtp()
+        } else {
+            when (BiometricUnlockManager.checkAvailability(context)) {
+                BiometricAvailability.Available ->
+                    BiometricUnlockManager.authenticate(
+                        activity = activity,
+                        title = "Xác nhận giao dịch",
+                        subtitle = "Vân tay/khuôn mặt hoặc mã PIN để nhận mã OTP",
+                        onSuccess = viewModel::proceedToOtp,
+                        onError = { viewModel.notifyAuthError("Xác thực không thành công: $it") },
+                    )
+                else -> viewModel.proceedToOtp()
+            }
+        }
+    }
 
     // Thành công → điều hướng sang biên lai (VM đã set receipt)
     LaunchedEffect(uiState.receipt) {
@@ -134,17 +160,11 @@ fun TransferConfirmScreen(
                     }
                 }
 
-                Text(
-                    text = "Giao dịch sẽ được xác thực bằng mã OTP 6 số (2FA).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = finD.textMuted,
-                )
-
                 FinDButton(
                     text = "Xác nhận & Nhập OTP",
                     enabled = !uiState.isSubmitting && !uiState.isOffline,
                     isLoading = uiState.isSubmitting,
-                    onClick = viewModel::proceedToOtp,
+                    onClick = onConfirmClick,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FinDButton(
@@ -166,12 +186,28 @@ fun TransferConfirmScreen(
         onDismiss = viewModel::clearToast,
     )
 
+    // Sheet nhập PIN giao dịch — step-up trước khi requestOtp (cài đặt lần đầu
+    // hoặc xác thực lại tuỳ transactionPinSet của user)
+    if (uiState.showPinSheet) {
+        TransactionPinBottomSheet(
+            isSetup = uiState.pinSheetIsSetup,
+            pinError = uiState.pinError,
+            isSubmitting = uiState.isSubmitting,
+            onSubmit = viewModel::onTransactionPinSubmit,
+            onDismiss = viewModel::dismissPinSheet,
+        )
+    }
+
     // Sheet nhập OTP 6 số (2FA) — hiện khi requestOtp thành công
     if (uiState.showOtpSheet) {
         OtpVerificationBottomSheet(
             amountFormatted = amount.formatVnd(),
             otpError = uiState.otpError,
             devOtpCode = uiState.devOtpCode,
+            feeInfoText =
+                uiState.pendingInitiation?.let { init ->
+                    "Phí giao dịch: ${Money(init.feeVnd).formatVnd()} • Tổng trừ: ${Money(init.totalDebitVnd).formatVnd()}"
+                },
             isSubmitting = uiState.isSubmitting,
             onResendOtp = viewModel::resendOtp,
             onConfirmOtp = viewModel::confirmWithOtp,

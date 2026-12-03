@@ -50,6 +50,7 @@ data class TransferReceiptData(
     val bankShortName: String,
     val note: String,
     val timestampMs: Long,
+    val feeVnd: Long = 0L,
 )
 
 /**
@@ -129,7 +130,7 @@ fun TransferReceiptScreen(
                         ReceiptRow(label = "STK đích", value = receipt.recipientAccountNumber, isNumeric = true)
                         ReceiptRow(
                             label = "Phí giao dịch",
-                            value = Money(0L).formatVnd(),
+                            value = Money(receipt.feeVnd).formatVnd(),
                             isNumeric = true,
                             valueColor = finD.successText,
                         )

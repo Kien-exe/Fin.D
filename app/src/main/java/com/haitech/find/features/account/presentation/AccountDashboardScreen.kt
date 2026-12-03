@@ -43,6 +43,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.R
@@ -61,9 +62,6 @@ import com.haitech.find.features.account.domain.contract.MortgageCycle
 import java.text.NumberFormat
 import java.util.Locale
 
-/** Pastel Indigo #E0E7FF — icon-box eKYC (chưa có token tương ứng trong bộ màu). */
-private val IndigoPastel = Color(0xFFE0E7FF)
-
 /**
  * AccountDashboardScreen — Trang chủ Customer (SCREEN 2 của `change ui.html`).
  *
@@ -75,7 +73,6 @@ private val IndigoPastel = Color(0xFFE0E7FF)
 fun AccountDashboardScreen(
     modifier: Modifier = Modifier,
     onAccountClick: (BankAccount) -> Unit = {},
-    onNavigateProfile: () -> Unit = {},
     onNavigateTransfer: () -> Unit = {},
     onNavigateHistory: () -> Unit = {},
     onNavigateTopUp: () -> Unit = {},
@@ -84,6 +81,7 @@ fun AccountDashboardScreen(
 ) {
     val finD = LocalFinDColors.current
     val uiState by viewModel.uiState.collectAsState()
+    val userName by viewModel.userName.collectAsState()
 
     Column(
         modifier =
@@ -91,7 +89,7 @@ fun AccountDashboardScreen(
                 .fillMaxSize()
                 .neoBrutalistDotField(dotColor = finD.dot, backgroundColor = finD.bg),
     ) {
-        DashboardHeader(userName = "Nguyễn Văn Hải", onProfileClick = onNavigateProfile)
+        DashboardHeader(userName = userName)
 
         // 4-State DoD Content (Loading / Empty / Error + Happy Path) — Offline không có trong ViewModel.
         FinDStateHandler(
@@ -165,10 +163,7 @@ fun AccountDashboardScreen(
 }
 
 @Composable
-private fun DashboardHeader(
-    userName: String,
-    onProfileClick: () -> Unit,
-) {
+private fun DashboardHeader(userName: String) {
     val finD = LocalFinDColors.current
     Row(
         modifier =
@@ -180,7 +175,7 @@ private fun DashboardHeader(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.dashboard_greeting_morning),
+                text = stringResource(greetingResByHour()),
                 style = MaterialTheme.typography.labelMedium,
                 color = finD.textMuted,
             )
@@ -188,48 +183,6 @@ private fun DashboardHeader(
                 text = stringResource(R.string.dashboard_greeting_hello, userName),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
-                color = finD.text,
-            )
-        }
-
-        // Chip "Hồ sơ" — mở tab Hồ sơ qua callback điều hướng từ Scaffold
-        Row(
-            modifier =
-                Modifier
-                    .neoBrutalistSurface(
-                        backgroundColor = finD.surface,
-                        borderColor = finD.border,
-                        shadowColor = finD.shadow,
-                        cornerRadius = FinDRadii.CardSmall,
-                        borderWidth = FinDBrutal.BorderWidth,
-                        shadowOffset = FinDBrutal.ShadowOffsetSmall,
-                    )
-                    .clickable(onClick = onProfileClick)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(FinDRadii.Badge))
-                        .background(finD.accentBlue)
-                        .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.Badge)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "MA",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Black,
-                    color = finD.text,
-                )
-            }
-            Text(
-                text = stringResource(R.string.tab_profile),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.ExtraBold,
                 color = finD.text,
             )
         }
@@ -253,9 +206,9 @@ private fun TotalAssetsHeroCard(
             Modifier
                 .fillMaxWidth()
                 .neoBrutalistSurface(
-                    backgroundColor = finD.heroBg,
+                    backgroundColor = finD.assetCardBg,
                     borderColor = finD.heroBorder,
-                    shadowColor = finD.heroShadow,
+                    shadowColor = finD.assetCardShadow,
                     cornerRadius = FinDRadii.HeroCard,
                     borderWidth = FinDBrutal.BorderWidth,
                     shadowOffset = FinDBrutal.ShadowOffset,
@@ -359,9 +312,10 @@ private fun TotalAssetsHeroCard(
                 HeroActionButton(
                     label = stringResource(R.string.dashboard_transfer_action),
                     icon = FinDIcons.ArrowRight,
-                    textColor = Color.White,
-                    backgroundColor = finD.primary,
-                    borderColor = Color.White.copy(alpha = 0.3f),
+                    textColor = finD.text,
+                    backgroundColor = Color.White,
+                    borderColor = finD.text,
+                    borderWidth = FinDBrutal.BorderWidth,
                     onClick = onTransferClick,
                 )
             }
@@ -377,6 +331,7 @@ private fun HeroActionButton(
     backgroundColor: Color,
     borderColor: Color,
     onClick: () -> Unit,
+    borderWidth: Dp = 1.dp,
 ) {
     Row(
         modifier =
@@ -384,7 +339,7 @@ private fun HeroActionButton(
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(FinDRadii.CardSmall))
                 .background(backgroundColor)
-                .border(1.dp, borderColor, RoundedCornerShape(FinDRadii.CardSmall))
+                .border(borderWidth, borderColor, RoundedCornerShape(FinDRadii.CardSmall))
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -441,7 +396,7 @@ private fun QuickActionGrid(
         QuickActionButton(
             icon = FinDIcons.ShieldCheck,
             label = "eKYC",
-            boxColor = IndigoPastel,
+            boxColor = finD.accentIndigo,
             onClick = onEkyc,
             modifier = Modifier.weight(1f),
         )
@@ -859,5 +814,16 @@ private fun CycleSegment(
             fontWeight = FontWeight.ExtraBold,
             color = if (selected) finD.onPrimary else finD.text,
         )
+    }
+}
+
+/** Chào theo khung giờ thực: sáng <11h, chiều 11-18h, tối >=18h. */
+@androidx.annotation.StringRes
+private fun greetingResByHour(): Int {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    return when {
+        hour < 11 -> R.string.dashboard_greeting_morning
+        hour < 18 -> R.string.dashboard_greeting_afternoon
+        else -> R.string.dashboard_greeting_evening
     }
 }

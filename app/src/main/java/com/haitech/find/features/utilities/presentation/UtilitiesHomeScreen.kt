@@ -174,9 +174,9 @@ private fun TransferShortcutCard(onClick: () -> Unit) {
                 .fillMaxWidth()
                 .heightIn(min = 76.dp)
                 .neoBrutalistSurface(
-                    backgroundColor = finD.heroBg,
+                    backgroundColor = finD.assetCardBg,
                     borderColor = finD.heroBorder,
-                    shadowColor = finD.heroShadow,
+                    shadowColor = finD.assetCardShadow,
                     cornerRadius = FinDRadii.Card,
                     borderWidth = FinDBrutal.BorderWidth,
                     shadowOffset = FinDBrutal.ShadowOffset,

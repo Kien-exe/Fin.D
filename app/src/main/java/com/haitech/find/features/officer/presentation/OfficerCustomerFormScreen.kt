@@ -28,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDButton
 import com.haitech.find.core.designsystem.component.FinDTextField
@@ -42,10 +45,12 @@ import com.haitech.find.core.designsystem.component.ToastType
 import com.haitech.find.core.designsystem.icon.FinDIcons
 import com.haitech.find.core.designsystem.modifier.neoBrutalistDotField
 import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDNumericStyles
 import com.haitech.find.core.designsystem.theme.FinDBrutal
 import com.haitech.find.core.designsystem.theme.FinDRadii
 import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.features.auth.domain.contract.EkycStatus
+import com.haitech.find.features.officer.domain.contract.CustomerCreationResult
 
 /**
  * OfficerCustomerFormScreen — Tạo mới / Sửa thông tin khách hàng theo phong cách Neo-Brutalism:
@@ -67,8 +72,8 @@ fun OfficerCustomerFormScreen(
         viewModel.start(customerId)
     }
 
-    LaunchedEffect(state.isSaved) {
-        if (state.isSaved) {
+    LaunchedEffect(state.isSaved, state.createdCustomerCredentials) {
+        if (state.isSaved && state.createdCustomerCredentials == null) {
             onBack()
         }
     }
@@ -129,6 +134,25 @@ fun OfficerCustomerFormScreen(
                         errorMessage = state.phoneError,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     )
+                    FinDTextField(
+                        value = state.dateOfBirth,
+                        onValueChange = viewModel::onDateOfBirthChange,
+                        label = "Ngày sinh (yyyy-MM-dd)",
+                        placeholder = "1985-04-12",
+                        errorMessage = state.dateOfBirthError,
+                    )
+                    FinDTextField(
+                        value = state.nationalId,
+                        onValueChange = viewModel::onNationalIdChange,
+                        label = "Số CCCD",
+                        errorMessage = state.nationalIdError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    FinDTextField(
+                        value = state.address,
+                        onValueChange = viewModel::onAddressChange,
+                        label = "Địa chỉ thường trú",
+                    )
                 }
 
                 EkycStatusSelector(
@@ -151,6 +175,99 @@ fun OfficerCustomerFormScreen(
                 onDismiss = viewModel::consumeFeedback,
             )
         }
+
+        state.createdCustomerCredentials?.let { credentials ->
+            CustomerCredentialsDialog(
+                credentials = credentials,
+                onDismiss = onBack,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomerCredentialsDialog(
+    credentials: CustomerCreationResult,
+    onDismiss: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    val clipboard = LocalClipboardManager.current
+    val loginDetails = buildString {
+        appendLine("Tài khoản: ${credentials.customer.email}")
+        appendLine("Mật khẩu tạm thời: ${credentials.oneTimePassword}")
+        credentials.accountNumber?.let { append("Số tài khoản: $it") }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .neoBrutalistSurface(
+                        backgroundColor = finD.surface,
+                        borderColor = finD.border,
+                        shadowColor = finD.shadow,
+                        cornerRadius = FinDRadii.Card,
+                        borderWidth = FinDBrutal.BorderWidth,
+                        shadowOffset = FinDBrutal.ShadowOffset,
+                    )
+                    .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Tạo khách hàng thành công",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = finD.text,
+            )
+            Text(
+                text = "Thông tin đăng nhập khách hàng",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = finD.textMuted,
+            )
+            CredentialValue(label = "Tài khoản", value = credentials.customer.email)
+            CredentialValue(label = "Mật khẩu tạm thời", value = credentials.oneTimePassword)
+            credentials.accountNumber?.let { accountNumber ->
+                CredentialValue(label = "Số tài khoản", value = accountNumber)
+            }
+            Text(
+                text = "Hãy sao chép và gửi bảo mật cho khách hàng. Mật khẩu sẽ không hiển thị lại sau khi đóng popup.",
+                style = MaterialTheme.typography.bodySmall,
+                color = finD.textMuted,
+            )
+            FinDButton(
+                text = "Sao chép thông tin đăng nhập",
+                onClick = { clipboard.setText(AnnotatedString(loginDetails)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FinDButton(
+                text = "Đóng",
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CredentialValue(
+    label: String,
+    value: String,
+) {
+    val finD = LocalFinDColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = finD.textMuted,
+        )
+        Text(
+            text = value,
+            style = FinDNumericStyles.BodyNumber,
+            color = finD.text,
+        )
     }
 }
 

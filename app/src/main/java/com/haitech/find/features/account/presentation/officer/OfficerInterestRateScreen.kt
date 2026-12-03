@@ -31,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDButton
+import com.haitech.find.core.designsystem.component.FinDSearchField
+import com.haitech.find.core.designsystem.component.FinDSearchSectionHeader
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.FinDTextField
 import com.haitech.find.core.designsystem.component.FinDToastHost
@@ -58,6 +61,7 @@ import com.haitech.find.core.designsystem.theme.FinDNumericStyles
 import com.haitech.find.core.designsystem.theme.FinDRadii
 import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.features.account.domain.contract.BankAccount
+import java.text.Normalizer
 import java.util.Locale
 
 private const val MAX_RATE_PERCENT = 25.0
@@ -79,6 +83,8 @@ fun OfficerInterestRateScreen(viewModel: OfficerInterestRateViewModel = hiltView
     var showEditDialog by remember { mutableStateOf(false) }
     var rateInput by remember { mutableStateOf("") }
     var rateError by remember { mutableStateOf<String?>(null) }
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     Box(
         modifier =
@@ -105,19 +111,42 @@ fun OfficerInterestRateScreen(viewModel: OfficerInterestRateViewModel = hiltView
                 onRetry = viewModel::loadSavingAccounts,
                 loadingContent = { RateTableShimmer() },
                 successContent = { accounts ->
+                    val filteredAccounts = accounts.filter { it.matchesSearch(searchQuery) }
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        RateSectionHeader(
+                        FinDSearchSectionHeader(
                             title = "Bảng lãi suất tiết kiệm",
-                            trailing = "FinDDataTable",
+                            trailing = "FinDData",
+                            searchActive = searchActive,
+                            onToggleSearch = {
+                                searchActive = !searchActive
+                                if (!searchActive) searchQuery = ""
+                            },
+                            searchContentDescription = "Tìm tài khoản tiết kiệm",
                         )
+                        if (searchActive) {
+                            FinDSearchField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                label = "Tìm tài khoản",
+                                placeholder = "Số tài khoản hoặc UID chủ tài khoản...",
+                                clearContentDescription = "Xóa từ khóa tìm kiếm",
+                            )
+                        }
+                        if (searchQuery.isNotBlank() && filteredAccounts.isEmpty()) {
+                            Text(
+                                text = "Không tìm thấy tài khoản tiết kiệm phù hợp",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = finD.textMuted,
+                            )
+                        }
                         RateTableCard(
-                            accounts = accounts,
+                            accounts = filteredAccounts,
                             selectedIds = selectedIds,
                             onToggleSelect = viewModel::toggleSelect,
-                            onToggleSelectAll = { viewModel.toggleSelectAll(accounts) },
+                            onToggleSelectAll = { viewModel.toggleSelectAll(filteredAccounts) },
                             onPickRate = { account ->
                                 viewModel.selectSingle(account.id)
                                 rateInput = (account.interestRatePercent ?: 0.0).toString()
@@ -200,32 +229,6 @@ private fun SavingBulkBar(
     }
 }
 
-@Composable
-private fun RateSectionHeader(
-    title: String,
-    trailing: String,
-) {
-    val finD = LocalFinDColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Black,
-            color = finD.text,
-        )
-        Text(
-            text = trailing,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = finD.textMuted,
-        )
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RateTableCard(
@@ -237,7 +240,8 @@ private fun RateTableCard(
     modifier: Modifier = Modifier,
 ) {
     val finD = LocalFinDColors.current
-    val allSelected = accounts.isNotEmpty() && selectedIds.size == accounts.size
+    val accountIds = accounts.map { it.id }.toSet()
+    val allSelected = accountIds.isNotEmpty() && selectedIds.containsAll(accountIds)
 
     Box(
         modifier =
@@ -529,6 +533,21 @@ private fun NeoCheckbox(
         }
     }
 }
+
+private fun BankAccount.matchesSearch(query: String): Boolean {
+    val keyword = query.foldSearch()
+    if (keyword.isEmpty()) return true
+    return accountNumber.foldSearch().contains(keyword) ||
+        id.foldSearch().contains(keyword) ||
+        ownerId.foldSearch().contains(keyword) ||
+        (interestRatePercent?.toString().orEmpty()).foldSearch().contains(keyword)
+}
+
+private fun String.foldSearch(): String =
+    Normalizer
+        .normalize(this, Normalizer.Form.NFD)
+        .replace("\\p{M}+".toRegex(), "")
+        .lowercase()
 
 @Composable
 private fun RateTableShimmer() {

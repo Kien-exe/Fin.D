@@ -1,23 +1,26 @@
 package com.haitech.find.features.branchmap.data.repository
 
+import com.haitech.find.core.domain.FinDError
 import com.haitech.find.core.domain.FinDResult
-import com.haitech.find.features.branchmap.domain.calculator.DistanceCalculator
+import com.haitech.find.features.branchmap.data.remote.OsrmRoadRouter
+import com.haitech.find.features.branchmap.domain.calculator.RoadGraphRouter
 import com.haitech.find.features.branchmap.domain.contract.BankBranch
 import com.haitech.find.features.branchmap.domain.contract.BranchMapRepository
+import com.haitech.find.features.branchmap.domain.contract.BranchWithDistance
 import com.haitech.find.features.branchmap.domain.contract.GeoPoint
 import com.haitech.find.features.branchmap.domain.contract.WalkingCandidate
 import com.haitech.find.features.branchmap.domain.contract.WalkingRoute
-import kotlinx.coroutines.delay
 import javax.inject.Inject
-import kotlin.math.sin
 
 /**
- * Fake repo Sprint 6 Dev A — 6 chi nhánh Fin.D tại TP.HCM + polyline đi bộ mô phỏng.
- * Dev B Sprint 6 sẽ thay bằng Firestore `branches` + Directions API.
+ * Repo bản đồ mặc định: dùng OSRM (đường bộ thực tế OpenStreetMap) và fallback sang
+ * thuật toán tìm đường ngắn nhất A\* / Multi-Target Dijkstra trên [RoadGraphRouter].
  */
 class FakeBranchMapRepositoryImpl
     @Inject
-    constructor() : BranchMapRepository {
+    constructor(
+        private val osrmRoadRouter: OsrmRoadRouter,
+    ) : BranchMapRepository {
         private val branches =
             listOf(
                 BankBranch(
@@ -70,9 +73,24 @@ class FakeBranchMapRepositoryImpl
                 ),
             )
 
-        override suspend fun getAllBranches(): FinDResult<List<BankBranch>> {
-            delay(NETWORK_DELAY_MS)
-            return FinDResult.Success(branches)
+        override suspend fun getAllBranches(): FinDResult<List<BankBranch>> = FinDResult.Success(branches)
+
+        override suspend fun getBranchesRankedByRoad(origin: GeoPoint): FinDResult<List<BranchWithDistance>> {
+            val osrmDistances = osrmRoadRouter.computeRoadDistances(origin, branches.map { it.location })
+            val ranked =
+                if (osrmDistances != null && osrmDistances.size == branches.size && osrmDistances.any { it < Int.MAX_VALUE }) {
+                    val graphFallback by lazy {
+                        RoadGraphRouter.rankBranches(origin, branches).associate { it.branch.id to it.distanceMeters }
+                    }
+                    branches
+                        .mapIndexed { index, branch ->
+                            val dist = osrmDistances[index].takeIf { it < Int.MAX_VALUE } ?: graphFallback.getValue(branch.id)
+                            BranchWithDistance(branch = branch, distanceMeters = dist)
+                        }.sortedBy { it.distanceMeters }
+                } else {
+                    RoadGraphRouter.rankBranches(origin, branches)
+                }
+            return FinDResult.Success(ranked)
         }
 
         override suspend fun getWalkingRoute(
@@ -80,80 +98,32 @@ class FakeBranchMapRepositoryImpl
             destination: GeoPoint,
             targetBranchId: String,
         ): FinDResult<WalkingRoute> {
-            delay(NETWORK_DELAY_MS)
-            val walkingMeters = simulatedWalkingMeters(origin, destination)
-            val durationMinutes = (walkingMeters / METERS_PER_WALKING_MINUTE).toInt().coerceAtLeast(1)
-            return FinDResult.Success(
-                WalkingRoute(
-                    targetBranchId = targetBranchId,
-                    polylinePoints = buildPolyline(origin, destination),
-                    distanceMeters = walkingMeters,
-                    durationMinutes = durationMinutes,
-                ),
-            )
+            val route =
+                osrmRoadRouter.findRoadRoute(origin, destination, targetBranchId)
+                    ?: RoadGraphRouter.findShortestRoute(origin, destination, targetBranchId)
+            return FinDResult.Success(route)
         }
 
-        /**
-         * Mô phỏng `getNearestWalkingDirections`: tính quãng đường đi bộ mô phỏng
-         * cho từng ứng viên rồi chọn min — tương đương Distance Matrix mode=walking.
-         */
         override suspend fun getNearestWalkingRoute(
             origin: GeoPoint,
             candidates: List<WalkingCandidate>,
         ): FinDResult<WalkingRoute> {
-            delay(NETWORK_DELAY_MS)
             if (candidates.isEmpty()) {
-                return FinDResult.Failure(
-                    com.haitech.find.core.domain.FinDError.Unknown("Danh sách chi nhánh ứng viên rỗng"),
-                )
+                return FinDResult.Failure(FinDError.Unknown("Danh sách chi nhánh ứng viên rỗng"))
             }
-            val winner =
-                candidates.minBy { simulatedWalkingMeters(origin, it.location) }
-            val walkingMeters = simulatedWalkingMeters(origin, winner.location)
-            val durationMinutes = (walkingMeters / METERS_PER_WALKING_MINUTE).toInt().coerceAtLeast(1)
-            return FinDResult.Success(
-                WalkingRoute(
-                    targetBranchId = winner.branchId,
-                    polylinePoints = buildPolyline(origin, winner.location),
-                    distanceMeters = walkingMeters,
-                    durationMinutes = durationMinutes,
-                ),
-            )
-        }
 
-        /** Đường chim bay * hệ số vòng = quãng đường đi bộ mô phỏng. */
-        private fun simulatedWalkingMeters(
-            origin: GeoPoint,
-            destination: GeoPoint,
-        ): Int {
-            val straight = DistanceCalculator.haversineMeters(origin, destination)
-            return (straight * WALKING_DETOUR_FACTOR).toInt().coerceAtLeast(50)
-        }
-
-        /** Polyline đường phố mô phỏng với jitter nhẹ để trông tự nhiên. */
-        private fun buildPolyline(
-            origin: GeoPoint,
-            destination: GeoPoint,
-        ): List<GeoPoint> {
-            val points =
-                (0..POLYLINE_STEPS).map { i ->
-                    val t = i.toDouble() / POLYLINE_STEPS
-                    // Lệch nhẹ đường thẳng để polyline trông tự nhiên như đường phố
-                    val jitter = sin(t * Math.PI * 3) * JITTER_DEGREES
-                    GeoPoint(
-                        latitude = origin.latitude + (destination.latitude - origin.latitude) * t + jitter,
-                        longitude = origin.longitude + (destination.longitude - origin.longitude) * t - jitter / 2,
-                    )
+            val osrmDistances = osrmRoadRouter.computeRoadDistances(origin, candidates.map { it.location })
+            if (osrmDistances != null && osrmDistances.size == candidates.size) {
+                val winnerIndex = osrmDistances.indices.minByOrNull { osrmDistances[it] } ?: 0
+                if (osrmDistances[winnerIndex] < Int.MAX_VALUE) {
+                    val winner = candidates[winnerIndex]
+                    val route =
+                        osrmRoadRouter.findRoadRoute(origin, winner.location, winner.branchId)
+                            ?: RoadGraphRouter.findShortestRoute(origin, winner.location, winner.branchId)
+                    return FinDResult.Success(route)
                 }
-            // Đảm bảo điểm đầu/cuối trùng chính xác origin/destination
-            return listOf(origin) + points.drop(1).dropLast(1) + listOf(destination)
-        }
+            }
 
-        private companion object {
-            const val NETWORK_DELAY_MS = 600L
-            const val POLYLINE_STEPS = 14
-            const val WALKING_DETOUR_FACTOR = 1.35
-            const val METERS_PER_WALKING_MINUTE = 83
-            const val JITTER_DEGREES = 0.0004
+            return FinDResult.Success(RoadGraphRouter.findNearestRoute(origin, candidates))
         }
     }

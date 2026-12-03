@@ -43,10 +43,12 @@
     <string name="auth_show_password">Hiện mật khẩu</string>
     <string name="auth_forgot_password">Quên mật khẩu?</string>
     <string name="auth_login_action">Đăng nhập</string>
-    <string name="auth_security_footer">Bảo mật tài khoản với eKYC và xác thực Smart OTP.</string>
+    <string name="auth_security_footer">Được phát triển bởi đội ngũ Hai-Tech • Bảo mật ngân hàng số</string>
 
     <!-- ===== Account Dashboard ===== -->
     <string name="dashboard_greeting_morning">Chào buổi sáng,</string>
+    <string name="dashboard_greeting_afternoon">Chào buổi chiều,</string>
+    <string name="dashboard_greeting_evening">Chào buổi tối,</string>
     <string name="dashboard_greeting_hello">Xin chào, %1$s</string>
     <string name="dashboard_total_assets">TỔNG TÀI SẢN</string>
     <string name="dashboard_hide_balance">Ẩn số dư</string>
@@ -73,8 +75,12 @@
     <!-- ===== Customer Profile ===== -->
     <string name="profile_contact_info">Thông tin liên hệ</string>
     <string name="profile_ekyc_verify">Xác thực eKYC</string>
-    <string name="profile_badge_editing">Đang chỉnh sửa</string>
-    <string name="profile_badge_self_editable">Tự chỉnh sửa</string>
+    <string name="profile_badge_editing">Đang tạo yêu cầu</string>
+    <string name="profile_badge_self_editable">Chỉ gửi yêu cầu</string>
+    <string name="profile_badge_requesting">Đang gửi yêu cầu</string>
+    <string name="profile_badge_request_only">Yêu cầu nhân viên cập nhật</string>
+    <string name="profile_request_changes">Gửi yêu cầu thay đổi</string>
+    <string name="profile_request_start">Yêu cầu thay đổi</string>
     <string name="profile_identity_info">Thông tin định danh</string>
     <string name="profile_badge_staff_support">Cần NV hỗ trợ</string>
     <string name="profile_security_account">Bảo mật &amp; Tài khoản</string>
@@ -82,15 +88,19 @@
     <string name="profile_phone">Số điện thoại</string>
     <string name="profile_email">Email</string>
     <string name="profile_address">Địa chỉ thường trú</string>
-    <string name="profile_customer_code">Mã khách hàng</string>
+    <string name="profile_date_of_birth">Ngày sinh (yyyy-MM-dd)</string>
+    <string name="profile_national_id">Số CCCD</string>
     <string name="profile_legal_name">Họ tên pháp lý</string>
     <string name="profile_ekyc_status">Trạng thái eKYC</string>
-    <string name="profile_identity_note">Để thay đổi CCCD, họ tên pháp lý hoặc ngày sinh, vui lòng yêu cầu Nhân viên ngân hàng hỗ trợ.</string>
+    <string name="profile_identity_note">Thông tin định danh chỉ được cập nhật sau khi nhân viên xử lý yêu cầu của bạn.</string>
     <string name="profile_ekyc_prompt">Hoàn tất xác thực danh tính để sử dụng đầy đủ các tính năng của Fin.D.</string>
     <string name="profile_ekyc_capture">Chụp ảnh eKYC</string>
     <string name="profile_biometric_login">Đăng nhập sinh trắc học</string>
     <string name="profile_biometric_method">FaceID / Vân tay</string>
-    <string name="profile_change_password_pin">Đổi mật khẩu</string>
+    <string name="profile_change_password_pin">Đổi mật khẩu bằng PIN</string>
+    <string name="profile_txn_pin">Mã PIN giao dịch</string>
+    <string name="profile_txn_pin_sub">Xác thực trước khi nhận OTP chuyển tiền</string>
+    <string name="profile_txn_pin_success">Đã cài đặt mã PIN giao dịch</string>
     <string name="profile_ekyc_unverified">Chưa xác thực</string>
     <string name="profile_ekyc_pending">Đang chờ duyệt</string>
     <string name="profile_ekyc_verified">Đã xác thực</string>
@@ -147,14 +157,14 @@
     <string name="map_view_fallback">Xem chi nhánh tại trung tâm TP.HCM</string>
     <string name="map_title">Chi nhánh Fin.D</string>
     <string name="map_branch_count">%1$s chi nhánh gần bạn nhất</string>
-    <string name="map_shortest_walk">Đường đi bộ ngắn nhất</string>
+    <string name="map_shortest_walk">Đường bộ ngắn nhất</string>
     <string name="map_route_summary">%1$s phút • %2$s</string>
     <string name="map_nearest">Gần nhất</string>
     <string name="map_branch_label">Chi nhánh</string>
     <string name="map_open_hours">Giờ làm việc: %1$s</string>
     <string name="map_hotline">Hotline: %1$s</string>
-    <string name="map_walking_info">Đi bộ: %1$s phút (%2$s)</string>
-    <string name="map_navigate_walk">Dẫn đường đi bộ ngắn nhất</string>
+    <string name="map_walking_info">Đường bộ: %1$s phút (%2$s)</string>
+    <string name="map_navigate_walk">Dẫn đường bộ ngắn nhất</string>
 
     <!-- ===== AI Chat ===== -->
     <string name="chat_assistant_title">Trợ lý Fin.D</string>
@@ -182,4 +192,10 @@
     <string name="officer_ekyc_unverified">Chưa eKYC</string>
     <string name="officer_ekyc_pending">Chờ duyệt</string>
     <string name="officer_ekyc_verified">Đã duyệt</string>
+    <string name="officer_search_toggle_desc">Tìm kiếm khách hàng</string>
+    <string name="officer_search_label">Tìm khách hàng</string>
+    <string name="officer_search_placeholder">Tên, email hoặc số điện thoại...</string>
+    <string name="officer_search_clear_desc">Xóa từ khóa tìm kiếm</string>
+    <string name="officer_search_close_desc">Đóng ô tìm kiếm</string>
+    <string name="officer_search_empty">Không tìm thấy khách hàng phù hợp</string>
 </resources>

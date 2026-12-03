@@ -43,42 +43,46 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Dispatcher repository: chọn Fake hay Firebase theo `BuildConfig.USE_FIREBASE_EMULATOR`.
+ * Dispatcher repository: chọn Fake hay Firebase theo backend flag.
  *
- * - Mặc định (flag = false): trả về toàn bộ `Fake*RepositoryImpl` — Dev A chạy UI không đổi.
- * - `-PuseFirebaseEmulator=true`: trả về `Firebase*RepositoryImpl` trỏ vào Emulator Suite.
+ * - Mặc định (cả 2 flag = false): trả về toàn bộ `Fake*RepositoryImpl` — Dev A chạy UI không đổi.
+ * - `-PuseFirebaseEmulator=true`: `Firebase*RepositoryImpl` trỏ vào Emulator Suite.
+ * - `-PuseFirebaseProd=true`: `Firebase*RepositoryImpl` trỏ PRODUCTION find-353a4 (demo máy thật).
  */
 @Module
 @InstallIn(SingletonComponent::class)
 @Suppress("TooManyFunctions") // Dispatcher repo — 1 provider/repo là chủ đích
 object RepositoryModule {
+    /** Backend Firebase thật: Emulator Suite (-PuseFirebaseEmulator) hoặc Production (-PuseFirebaseProd). */
+    private fun useFirebaseBackend(): Boolean = BuildConfig.USE_FIREBASE_EMULATOR || BuildConfig.USE_FIREBASE_PROD
+
     @Provides
     @Singleton
     fun provideAuthRepository(
         fake: FakeAuthRepositoryImpl,
         firebase: FirebaseAuthRepositoryImpl,
-    ): AuthRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): AuthRepository = if (useFirebaseBackend()) firebase else fake
 
     @Provides
     @Singleton
     fun provideAccountRepository(
         fake: FakeAccountRepositoryImpl,
         firebase: FirebaseAccountRepositoryImpl,
-    ): AccountRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): AccountRepository = if (useFirebaseBackend()) firebase else fake
 
     @Provides
     @Singleton
     fun provideProfileRepository(
         fake: FakeProfileRepositoryImpl,
         firebase: FirebaseProfileRepositoryImpl,
-    ): ProfileRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): ProfileRepository = if (useFirebaseBackend()) firebase else fake
 
     @Provides
     @Singleton
     fun provideOfficerRepository(
         fake: FakeOfficerRepositoryImpl,
         firebase: FirebaseOfficerRepositoryImpl,
-    ): OfficerRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): OfficerRepository = if (useFirebaseBackend()) firebase else fake
 
     // Transaction chưa có bản Fake — giao dịch tiền chỉ đi qua Cloud Functions.
     @Provides
@@ -90,55 +94,55 @@ object RepositoryModule {
     fun provideTransactionHistoryRepository(
         fake: FakeTransactionHistoryRepositoryImpl,
         firebase: FirebaseTransactionHistoryRepositoryImpl,
-    ): TransactionHistoryRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): TransactionHistoryRepository = if (useFirebaseBackend()) firebase else fake
 
-    // Sprint 4 Dev B: danh bạ người nhận — Firebase khi chạy Emulator/Real (flag),
-    // Fake cho Dev A preview UI không cần backend.
+    // Danh bạ người nhận — Firebase khi chạy Emulator/Production (flag),
+    // Fake cho bản build không flag (preview UI không cần backend).
     @Provides
     @Singleton
     fun provideRecipientRepository(
         fake: FakeRecipientRepositoryImpl,
         firebase: FirebaseRecipientRepositoryImpl,
-    ): RecipientRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): RecipientRepository = if (useFirebaseBackend()) firebase else fake
 
-    // Sprint 5 Dev B: eKYC + cổng thanh toán — Firebase khi chạy Emulator,
+    // eKYC + cổng thanh toán — Firebase khi chạy Emulator,
     // Fake cho bản build không flag (preview UI).
     @Provides
     @Singleton
     fun provideEkycRepository(
         fake: FakeEkycRepositoryImpl,
         firebase: FirebaseEkycRepositoryImpl,
-    ): EkycRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): EkycRepository = if (useFirebaseBackend()) firebase else fake
 
     @Provides
     @Singleton
     fun providePaymentGatewayRepository(
         fake: FakePaymentGatewayRepositoryImpl,
         firebase: FirebasePaymentGatewayRepositoryImpl,
-    ): PaymentGatewayRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): PaymentGatewayRepository = if (useFirebaseBackend()) firebase else fake
 
-    // Sprint 6 Dev B: bản đồ chi nhánh + tiện ích — Firebase khi chạy Emulator/Real,
+    // Bản đồ chi nhánh + tiện ích — Firebase khi chạy Emulator/Production,
     // Fake cho bản build không flag (preview UI).
     @Provides
     @Singleton
     fun provideBranchMapRepository(
         fake: FakeBranchMapRepositoryImpl,
         firebase: FirebaseBranchMapRepositoryImpl,
-    ): BranchMapRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): BranchMapRepository = if (useFirebaseBackend()) firebase else fake
 
     @Provides
     @Singleton
     fun provideUtilityRepository(
         fake: FakeUtilityRepositoryImpl,
         firebase: FirebaseUtilityRepositoryImpl,
-    ): UtilityRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): UtilityRepository = if (useFirebaseBackend()) firebase else fake
 
-    // Sprint 7 Dev B: AI Chatbot — Firebase chatWithAssistant (Gemini + fallback
-    // rule-based server-side) khi chạy Emulator/Real; Fake cho bản build không flag.
+    // AI Chatbot — Firebase chatWithAssistant (Gemini + fallback
+    // rule-based server-side) khi chạy Emulator/Production; Fake cho bản build không flag.
     @Provides
     @Singleton
     fun provideAiChatRepository(
         fake: FakeAiChatRepositoryImpl,
         firebase: FirebaseAiChatRepositoryImpl,
-    ): AiChatRepository = if (BuildConfig.USE_FIREBASE_EMULATOR) firebase else fake
+    ): AiChatRepository = if (useFirebaseBackend()) firebase else fake
 }

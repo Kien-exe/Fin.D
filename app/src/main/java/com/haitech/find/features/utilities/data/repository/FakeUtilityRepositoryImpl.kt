@@ -58,7 +58,7 @@ class FakeUtilityRepositoryImpl
                 return inquireMovieShowtime(cleanCode)
             }
 
-            // Mã mô phỏng "không tồn tại" / "đã thanh toán" để demo error path
+            // Mã mô phỏng "không tồn tại" / "đã thanh toán" để test error path
             if (cleanCode.endsWith("404")) {
                 return FinDResult.Failure(FinDError.Unknown("Không tìm thấy hóa đơn cho mã $cleanCode"))
             }
@@ -81,7 +81,7 @@ class FakeUtilityRepositoryImpl
 
         override suspend fun payUtility(request: UtilityPayRequest): FinDResult<UtilityReceiptData> {
             delay(NETWORK_DELAY_MS)
-            // MOVIE_TICKET: giả lập kiểm tra ghế trùng như server
+            // MOVIE_TICKET: kiểm tra ghế trùng như server
             if (request.category == UtilityCategory.MOVIE_TICKET) {
                 val show = showtimes[request.customerCode.trim().uppercase()]
                 val conflict = request.selectedSeats.firstOrNull { it in (show?.bookedSeats ?: emptyList()) }

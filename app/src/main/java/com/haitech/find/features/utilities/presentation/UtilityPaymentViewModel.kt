@@ -39,7 +39,7 @@ data class UtilityPaymentUiState(
     val codeError: String? = null,
     val selectedAmountVnd: Long? = null,
     val billInquiry: BillInquiryResult? = null,
-    // Sprint 6 Dev B: nhà mạng cho nạp ĐT + ghế đã chọn cho vé phim
+    // Nhà mạng cho nạp ĐT + ghế đã chọn cho vé phim
     val selectedCarrier: MobileCarrier = MobileCarrier.VIETTEL,
     val selectedSeats: Set<String> = emptySet(),
     // Biên lai sau thanh toán thành công — receipt screen đọc từ đây

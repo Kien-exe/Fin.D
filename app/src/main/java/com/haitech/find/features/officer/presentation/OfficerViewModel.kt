@@ -6,6 +6,7 @@ import com.haitech.find.core.common.UiState
 import com.haitech.find.core.domain.FinDResult
 import com.haitech.find.core.domain.toUiMessage
 import com.haitech.find.features.officer.domain.contract.CustomerSummary
+import com.haitech.find.features.officer.domain.contract.CustomerProfileChangeRequest
 import com.haitech.find.features.officer.domain.contract.OfficerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +28,41 @@ class OfficerViewModel
 
         private val _selectedCustomerIds = MutableStateFlow<Set<String>>(emptySet())
         val selectedCustomerIds: StateFlow<Set<String>> = _selectedCustomerIds.asStateFlow()
+        private val _profileChangeRequests = MutableStateFlow<List<CustomerProfileChangeRequest>>(emptyList())
+        val profileChangeRequests: StateFlow<List<CustomerProfileChangeRequest>> = _profileChangeRequests.asStateFlow()
+        private val _requestFeedback = MutableStateFlow<String?>(null)
+        val requestFeedback: StateFlow<String?> = _requestFeedback.asStateFlow()
 
         init {
             loadCustomers()
+            observeProfileChangeRequests()
+        }
+
+        private fun observeProfileChangeRequests() {
+            viewModelScope.launch {
+                officerRepository.observeProfileChangeRequests()
+                    .catch { exception -> _requestFeedback.value = exception.localizedMessage }
+                    .collect { result ->
+                        when (result) {
+                            is FinDResult.Success -> _profileChangeRequests.value = result.data
+                            is FinDResult.Failure -> _requestFeedback.value = result.error.toUiMessage()
+                        }
+                    }
+            }
+        }
+
+        fun processProfileChangeRequest(requestId: String, approve: Boolean) {
+            viewModelScope.launch {
+                when (val result = officerRepository.processProfileChangeRequest(requestId, approve)) {
+                    is FinDResult.Success ->
+                        _requestFeedback.value = if (approve) "Đã duyệt yêu cầu cập nhật hồ sơ" else "Đã từ chối yêu cầu"
+                    is FinDResult.Failure -> _requestFeedback.value = result.error.toUiMessage()
+                }
+            }
+        }
+
+        fun consumeRequestFeedback() {
+            _requestFeedback.value = null
         }
 
         fun loadCustomers() {
@@ -71,9 +104,9 @@ class OfficerViewModel
             val allIds = customers.map { it.uid }.toSet()
             _selectedCustomerIds.update { current ->
                 if (allIds.isNotEmpty() && current.containsAll(allIds)) {
-                    emptySet()
+                    current - allIds
                 } else {
-                    allIds
+                    current + allIds
                 }
             }
         }

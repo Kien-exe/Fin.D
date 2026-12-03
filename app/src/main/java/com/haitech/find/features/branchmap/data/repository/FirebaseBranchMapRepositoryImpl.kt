@@ -1,11 +1,16 @@
 package com.haitech.find.features.branchmap.data.repository
 
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.haitech.find.core.data.toFinDError
+import com.haitech.find.core.domain.FinDError
 import com.haitech.find.core.domain.FinDResult
+import com.haitech.find.features.branchmap.data.remote.OsrmRoadRouter
+import com.haitech.find.features.branchmap.domain.calculator.RoadGraphRouter
 import com.haitech.find.features.branchmap.domain.contract.BankBranch
 import com.haitech.find.features.branchmap.domain.contract.BranchMapRepository
+import com.haitech.find.features.branchmap.domain.contract.BranchWithDistance
 import com.haitech.find.features.branchmap.domain.contract.GeoPoint
 import com.haitech.find.features.branchmap.domain.contract.WalkingCandidate
 import com.haitech.find.features.branchmap.domain.contract.WalkingRoute
@@ -15,8 +20,8 @@ import javax.inject.Singleton
 
 /**
  * Repo bản đồ thật: đọc collection `branches` (public read) + gọi Cloud Function
- * `getWalkingDirections` (proxy Google Directions — giấu server key, có fallback
- * tuyến bộ mô phỏng trên Emulator).
+ * `getWalkingDirections` / `getNearestWalkingDirections` (Google Directions hoặc OSRM / A\*),
+ * đồng thời xếp hạng toàn bộ chi nhánh theo khoảng cách đường bộ thực tế.
  */
 @Singleton
 class FirebaseBranchMapRepositoryImpl
@@ -24,6 +29,7 @@ class FirebaseBranchMapRepositoryImpl
     constructor(
         private val firestore: FirebaseFirestore,
         private val functions: FirebaseFunctions,
+        private val osrmRoadRouter: OsrmRoadRouter,
     ) : BranchMapRepository {
         override suspend fun getAllBranches(): FinDResult<List<BankBranch>> =
             runCatching {
@@ -36,6 +42,31 @@ class FirebaseBranchMapRepositoryImpl
                 },
                 onFailure = { error -> FinDResult.Failure(error.toFinDError()) },
             )
+
+        override suspend fun getBranchesRankedByRoad(origin: GeoPoint): FinDResult<List<BranchWithDistance>> =
+            when (val branchesResult = getAllBranches()) {
+                is FinDResult.Success -> {
+                    val branches = branchesResult.data
+                    val osrmDistances = osrmRoadRouter.computeRoadDistances(origin, branches.map { it.location })
+                    val ranked =
+                        if (osrmDistances != null && osrmDistances.size == branches.size && osrmDistances.any { it < Int.MAX_VALUE }) {
+                            val graphFallback by lazy {
+                                RoadGraphRouter.rankBranches(origin, branches).associate { it.branch.id to it.distanceMeters }
+                            }
+                            branches
+                                .mapIndexed { index, branch ->
+                                    val dist =
+                                        osrmDistances[index].takeIf { it < Int.MAX_VALUE }
+                                            ?: graphFallback.getValue(branch.id)
+                                    BranchWithDistance(branch = branch, distanceMeters = dist)
+                                }.sortedBy { it.distanceMeters }
+                        } else {
+                            RoadGraphRouter.rankBranches(origin, branches)
+                        }
+                    FinDResult.Success(ranked)
+                }
+                is FinDResult.Failure -> branchesResult
+            }
 
         override suspend fun getWalkingRoute(
             origin: GeoPoint,
@@ -57,7 +88,16 @@ class FirebaseBranchMapRepositoryImpl
                     .data
             }.fold(
                 onSuccess = { data -> data.toWalkingRoute(targetBranchId) },
-                onFailure = { error -> FinDResult.Failure(error.toFinDError()) },
+                onFailure = { error ->
+                    val fallback =
+                        osrmRoadRouter.findRoadRoute(origin, destination, targetBranchId)
+                            ?: RoadGraphRouter.findShortestRoute(origin, destination, targetBranchId)
+                    if (fallback.polylinePoints.size >= 2) {
+                        FinDResult.Success(fallback)
+                    } else {
+                        FinDResult.Failure(error.toFinDError())
+                    }
+                },
             )
 
         override suspend fun getNearestWalkingRoute(
@@ -84,7 +124,28 @@ class FirebaseBranchMapRepositoryImpl
                     .data
             }.fold(
                 onSuccess = { data -> data.toWalkingRoute(candidates.firstOrNull()?.branchId.orEmpty()) },
-                onFailure = { error -> FinDResult.Failure(error.toFinDError()) },
+                onFailure = {
+                    if (candidates.isEmpty()) {
+                        FinDResult.Failure(FinDError.Unknown("Danh sách chi nhánh ứng viên rỗng"))
+                    } else {
+                        val osrmDistances = osrmRoadRouter.computeRoadDistances(origin, candidates.map { it.location })
+                        val winner =
+                            if (osrmDistances != null && osrmDistances.size == candidates.size) {
+                                val idx = osrmDistances.indices.minByOrNull { osrmDistances[it] } ?: 0
+                                candidates[idx]
+                            } else {
+                                null
+                            }
+                        val route =
+                            if (winner != null) {
+                                osrmRoadRouter.findRoadRoute(origin, winner.location, winner.branchId)
+                                    ?: RoadGraphRouter.findShortestRoute(origin, winner.location, winner.branchId)
+                            } else {
+                                RoadGraphRouter.findNearestRoute(origin, candidates)
+                            }
+                        FinDResult.Success(route)
+                    }
+                },
             )
 
         /** Parse payload chung của getWalkingDirections / getNearestWalkingDirections. */
@@ -92,7 +153,7 @@ class FirebaseBranchMapRepositoryImpl
             @Suppress("UNCHECKED_CAST")
             val map = this as? Map<String, Any?>
             if (map == null) {
-                return FinDResult.Failure(com.haitech.find.core.domain.FinDError.Unknown("Phản hồi chỉ đường không hợp lệ"))
+                return FinDResult.Failure(FinDError.Unknown("Phản hồi chỉ đường không hợp lệ"))
             }
             val points =
                 (map[FIELD_POLYLINE_POINTS] as? List<*>)
@@ -112,7 +173,7 @@ class FirebaseBranchMapRepositoryImpl
             )
         }
 
-        private fun com.google.firebase.firestore.DocumentSnapshot.toBranch(): BankBranch? {
+        private fun DocumentSnapshot.toBranch(): BankBranch? {
             val locationMap = get(FIELD_LOCATION) as? Map<*, *>
             val locationLat = (locationMap?.get(FIELD_LATITUDE) as? Number)?.toDouble()
             val legacyLat = (get(FIELD_LAT) as? Number)?.toDouble()

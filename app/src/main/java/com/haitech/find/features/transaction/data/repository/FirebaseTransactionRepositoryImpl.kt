@@ -23,10 +23,21 @@ class FirebaseTransactionRepositoryImpl
     constructor(
         private val functions: FirebaseFunctions,
     ) : TransactionRepository {
-        override suspend fun requestOtp(txSessionId: String): FinDResult<OtpSession> =
+        override suspend fun requestOtp(
+            txSessionId: String,
+            transactionPin: String?,
+            requireTransactionPin: Boolean,
+        ): FinDResult<OtpSession> =
             when (
                 val result =
-                    callFunction(FUNCTION_REQUEST_OTP, mapOf(FIELD_TX_SESSION_ID to txSessionId))
+                    callFunction(
+                        FUNCTION_REQUEST_OTP,
+                        buildMap {
+                            put(FIELD_TX_SESSION_ID, txSessionId)
+                            put(FIELD_REQUIRE_TRANSACTION_PIN, requireTransactionPin)
+                            if (transactionPin != null) put(FIELD_TRANSACTION_PIN, transactionPin)
+                        },
+                    )
             ) {
                 is FinDResult.Success -> {
                     val expiresAt = (result.data[FIELD_OTP_EXPIRES_AT] as? Number)?.toLong()
@@ -42,6 +53,12 @@ class FirebaseTransactionRepositoryImpl
                         )
                     }
                 }
+                is FinDResult.Failure -> FinDResult.Failure(result.error)
+            }
+
+        override suspend fun setTransactionPin(pin: String): FinDResult<Unit> =
+            when (val result = callFunction(FUNCTION_SET_TRANSACTION_PIN, mapOf(FIELD_PIN to pin))) {
+                is FinDResult.Success -> FinDResult.Success(Unit)
                 is FinDResult.Failure -> FinDResult.Failure(result.error)
             }
 
@@ -156,25 +173,30 @@ class FirebaseTransactionRepositoryImpl
          * OTP_RATE_LIMITED) — ưu tiên details hơn đoán theo message.
          */
         private fun Throwable.toTransactionFinDError(): FinDError {
-            if (this is FirebaseFunctionsException) {
-                val code = (details as? Map<*, *>)?.get(FIELD_FIN_ERROR) as? String
-                when (code) {
-                    FIN_ERROR_INSUFFICIENT_BALANCE -> return FinDError.InsufficientBalance
-                    FIN_ERROR_INVALID_OTP -> return FinDError.InvalidOrExpiredOtp
-                    FIN_ERROR_OTP_RATE_LIMITED -> return FinDError.OtpRateLimited
-                    FIN_ERROR_EKYC_REQUIRED -> return FinDError.EkycRequired
-                    else -> Unit
-                }
+            val code =
+                (this as? FirebaseFunctionsException)
+                    ?.let { it.details as? Map<*, *> }
+                    ?.get(FIELD_FIN_ERROR) as? String
+            return when (code) {
+                FIN_ERROR_INSUFFICIENT_BALANCE -> FinDError.InsufficientBalance
+                FIN_ERROR_INVALID_OTP -> FinDError.InvalidOrExpiredOtp
+                FIN_ERROR_OTP_RATE_LIMITED -> FinDError.OtpRateLimited
+                FIN_ERROR_EKYC_REQUIRED -> FinDError.EkycRequired
+                FIN_ERROR_INVALID_TRANSACTION_PIN -> FinDError.InvalidTransactionPin
+                else -> toFinDError()
             }
-            return toFinDError()
         }
 
         private companion object {
             const val FUNCTION_REQUEST_OTP = "requestOtp"
+            const val FUNCTION_SET_TRANSACTION_PIN = "setTransactionPin"
             const val FUNCTION_EXECUTE_TRANSFER = "executeAtomicTransaction"
             const val FUNCTION_INITIATE_TRANSFER = "initiateTransfer"
             const val FUNCTION_CONFIRM_TRANSFER = "confirmTransfer"
             const val FIELD_TX_SESSION_ID = "txSessionId"
+            const val FIELD_TRANSACTION_PIN = "transactionPin"
+            const val FIELD_REQUIRE_TRANSACTION_PIN = "requireTransactionPin"
+            const val FIELD_PIN = "pin"
             const val FIELD_OTP_EXPIRES_AT = "otpExpiresAt"
             const val FIELD_IDEMPOTENCY_KEY = "idempotencyKey"
             const val FIELD_FROM_ACCOUNT_ID = "fromAccountId"
@@ -197,5 +219,6 @@ class FirebaseTransactionRepositoryImpl
             const val FIN_ERROR_INVALID_OTP = "INVALID_OR_EXPIRED_OTP"
             const val FIN_ERROR_OTP_RATE_LIMITED = "OTP_RATE_LIMITED"
             const val FIN_ERROR_EKYC_REQUIRED = "EKYC_REQUIRED"
+            const val FIN_ERROR_INVALID_TRANSACTION_PIN = "INVALID_TRANSACTION_PIN"
         }
     }

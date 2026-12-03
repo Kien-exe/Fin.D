@@ -1,11 +1,14 @@
 package com.haitech.find.features.ekyc.presentation
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDButton
@@ -155,7 +159,26 @@ fun EkycCameraScreen(
     // Error State khi người dùng từ chối quyền Camera
     if (!hasCameraPermission) {
         CameraPermissionRequiredState(
-            onGrant = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+            onGrant = {
+                val activity = context as? Activity
+                // shouldShowRequestPermissionRationale = false sau khi user chọn
+                // "Don't ask again" → không thể hỏi lại, phải mở Settings thủ công.
+                if (activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        Manifest.permission.CAMERA,
+                    )
+                ) {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        },
+                    )
+                } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
             onBack = onBack,
         )
         return
@@ -252,7 +275,6 @@ fun EkycCameraScreen(
                 pendingFace = null
                 viewModel.submitCapturedFace(bytes)
             },
-            showPickAgain = pending.source == FaceImageSource.GALLERY,
         )
         return
     }
@@ -739,7 +761,6 @@ private fun PendingFacePreviewScreen(
     onRetake: () -> Unit,
     onPickAgain: () -> Unit,
     onConfirm: () -> Unit,
-    showPickAgain: Boolean,
 ) {
     val finD = LocalFinDColors.current
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -834,14 +855,17 @@ private fun PendingFacePreviewScreen(
                 }
             }
 
-            if (showPickAgain || pending.source == FaceImageSource.CAMERA) {
+            // Ảnh từ thư viện (Officer): Chọn ảnh khác / Chụp ảnh trực tiếp.
+            // Ảnh Camera: nút "Chụp lại" đã bỏ — mũi tên quay lại góc trái trên
+            // làm cùng việc onRetake, tránh trùng nút.
+            if (pending.source == FaceImageSource.GALLERY) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     FinDButton(
-                        text = if (pending.source == FaceImageSource.GALLERY) "Chọn ảnh khác" else "Chụp lại",
-                        onClick = if (pending.source == FaceImageSource.GALLERY) onPickAgain else onRetake,
+                        text = "Chọn ảnh khác",
+                        onClick = onPickAgain,
                         modifier = Modifier.weight(1f),
                         enabled = !isUploading,
                         colors =
@@ -850,19 +874,17 @@ private fun PendingFacePreviewScreen(
                                 contentColor = finD.text,
                             ),
                     )
-                    if (pending.source == FaceImageSource.GALLERY) {
-                        FinDButton(
-                            text = "Chụp ảnh trực tiếp",
-                            onClick = onRetake,
-                            modifier = Modifier.weight(1f),
-                            enabled = !isUploading,
-                            colors =
-                                androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = finD.surfaceAlt,
-                                    contentColor = finD.text,
-                                ),
-                        )
-                    }
+                    FinDButton(
+                        text = "Chụp ảnh trực tiếp",
+                        onClick = onRetake,
+                        modifier = Modifier.weight(1f),
+                        enabled = !isUploading,
+                        colors =
+                            androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = finD.surfaceAlt,
+                                contentColor = finD.text,
+                            ),
+                    )
                 }
             }
 

@@ -13,7 +13,7 @@ enum class UtilityCategory(
     MOBILE_TOPUP("Nạp tiền điện thoại", "Số điện thoại (VD: 0901234567)", true),
     FLIGHT_TICKET("Đặt vé máy bay", "Mã đặt chỗ / Tuyến bay", true),
 
-    // Sprint 6 Dev B: vé phim phải tra cứu suất chiếu + chọn ghế → không còn preset
+    // Vé phim tra cứu suất chiếu + chọn ghế → không dùng mã preset
     MOVIE_TICKET("Vé xem phim", "Mã suất chiếu (VD: SHOW_CGV_001)", false),
     HOTEL_BOOKING("Đặt phòng khách sạn", "Mã đặt phòng khách sạn", true),
     ECOMMERCE("Thanh toán E-commerce", "Mã đơn hàng sàn TMĐT", false),

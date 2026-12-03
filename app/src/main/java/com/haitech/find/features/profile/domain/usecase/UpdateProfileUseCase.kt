@@ -11,10 +11,10 @@ class UpdateProfileUseCase
     constructor(
         private val profileRepository: ProfileRepository,
     ) {
-        suspend operator fun invoke(profile: CustomerProfile): FinDResult<CustomerProfile> {
+        suspend operator fun invoke(profile: CustomerProfile): FinDResult<Unit> {
             if (profile.uid.isBlank() || profile.fullName.isBlank()) {
                 return FinDResult.Failure(FinDError.Unknown("uid và họ tên không được để trống"))
             }
-            return profileRepository.updateProfile(profile)
+            return profileRepository.requestProfileChange(profile)
         }
     }

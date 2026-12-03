@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -58,7 +59,10 @@ fun FinDTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    labelStyle: TextStyle = MaterialTheme.typography.labelMedium,
+    textStyle: TextStyle? = null,
 ) {
     val finD = LocalFinDColors.current
     val shakeOffset = remember { Animatable(0f) }
@@ -73,14 +77,15 @@ fun FinDTextField(
         }
     }
 
-    val textStyle =
-        TextStyle(
-            fontFamily = InterFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = finD.text,
-        )
+    val resolvedTextStyle =
+        textStyle
+            ?: TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                color = finD.text,
+            )
     val borderColor =
         when {
             errorMessage != null -> finD.error
@@ -93,7 +98,7 @@ fun FinDTextField(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = labelStyle,
             color = finD.text,
             modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
         )
@@ -109,14 +114,19 @@ fun FinDTextField(
                         borderWidth = FinDBrutal.BorderWidth,
                         shadowOffset = FinDBrutal.ShadowOffsetSmall,
                     )
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leadingIcon != null) {
+                leadingIcon()
+                Spacer(modifier = Modifier.width(10.dp))
+            }
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty() && placeholder != null) {
                     Text(
                         text = placeholder,
-                        style = textStyle,
+                        style = resolvedTextStyle,
                         color = finD.textMuted,
                     )
                 }
@@ -124,7 +134,7 @@ fun FinDTextField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = singleLine,
-                    textStyle = textStyle,
+                    textStyle = resolvedTextStyle,
                     cursorBrush = SolidColor(finD.primary),
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,

@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { randomBytes } from "crypto";
 import { requireBankOfficer } from "../middleware/verifyOfficer";
 
@@ -8,6 +9,9 @@ interface CreateCustomerPayload {
     readonly tempPassword?: string;
     readonly fullName: string;
     readonly phone: string;
+    readonly address?: string;
+    readonly dateOfBirth: string;
+    readonly nationalId: string;
 }
 
 function generateTempPassword(): string {
@@ -25,17 +29,23 @@ function generateAccountNumber(): string {
  * + tài khoản CHECKING mặc định + audit_logs trong 1 WriteBatch.
  * Rollback: nếu ghi Firestore lỗi sau khi tạo Auth user → xóa Auth user.
  */
-export const createCustomer = onCall(async (request) => {
+export const createCustomer = onCall({ region: "asia-southeast1" }, async (request) => {
     const officerUid = requireBankOfficer(request);
     const payload = request.data as CreateCustomerPayload;
 
     const email = payload?.email?.trim().toLowerCase();
     const fullName = payload?.fullName?.trim();
     const phone = payload?.phone?.trim();
+    const address = payload?.address?.trim() ?? "";
+    const dateOfBirth = payload?.dateOfBirth?.trim();
+    const nationalId = payload?.nationalId?.trim();
     const tempPassword = payload?.tempPassword ?? generateTempPassword();
 
-    if (!email || !fullName || !phone || tempPassword.length < 8) {
-        throw new HttpsError("invalid-argument", "Thông tin khách hàng không hợp lệ hoặc mật khẩu dưới 8 ký tự.");
+    if (
+        !email || !fullName || !phone || !dateOfBirth || !isValidDate(dateOfBirth) ||
+        !nationalId || !/^\d{12}$/.test(nationalId) || tempPassword.length < 8
+    ) {
+        throw new HttpsError("invalid-argument", "Thông tin khách hàng, ngày sinh, CCCD hoặc mật khẩu không hợp lệ.");
     }
 
     const db = admin.firestore();
@@ -53,7 +63,7 @@ export const createCustomer = onCall(async (request) => {
         await auth.setCustomUserClaims(createdUid, { role: "CUSTOMER" });
 
         const batch = db.batch();
-        const now = admin.firestore.FieldValue.serverTimestamp();
+        const now = FieldValue.serverTimestamp();
         const checkingAccRef = db.collection("accounts").doc();
         const accountNumber = generateAccountNumber();
 
@@ -63,9 +73,11 @@ export const createCustomer = onCall(async (request) => {
             fullName,
             email,
             phone,
+            address,
+            dateOfBirth,
+            nationalId,
             ekycStatus: "UNVERIFIED",
             ekycFaceImageUrl: null,
-            address: null,
             createdByOfficerId: officerUid,
             createdAt: now,
             updatedAt: now,
@@ -111,3 +123,9 @@ export const createCustomer = onCall(async (request) => {
         throw new HttpsError("internal", err.message ?? "Không thể tạo khách hàng lúc này.");
     }
 });
+
+function isValidDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}

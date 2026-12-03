@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { findAccountByNumber } from "./accountLookup";
 import { INTERNAL_BANK_CODE, resolveInterbankFee } from "./interbankSimulator";
 
@@ -91,7 +92,7 @@ export const initiateTransfer = onCall<InitiateTransferPayload>(
                 }
                 tx.update(faceSessionRef, {
                     used: true,
-                    usedAt: admin.firestore.FieldValue.serverTimestamp(),
+                    usedAt: FieldValue.serverTimestamp(),
                 });
             });
         }
@@ -156,7 +157,7 @@ export const initiateTransfer = onCall<InitiateTransferPayload>(
             .collection("transactions")
             .where("ownerId", "==", uid)
             .where("direction", "==", "DEBIT")
-            .where("createdAt", ">=", admin.firestore.Timestamp.fromDate(startOfDay))
+            .where("createdAt", ">=", Timestamp.fromDate(startOfDay))
             .get();
         const spentToday = todayTxSnap.docs.reduce((sum, doc) => sum + Number(doc.data().amount ?? 0), 0);
         if (spentToday + (amount as number) > DAILY_LIMIT_VND) {
@@ -183,7 +184,7 @@ export const initiateTransfer = onCall<InitiateTransferPayload>(
             note: (note ?? "").trim(),
             status: "PENDING_OTP",
             expiresAtMs: Date.now() + INTENT_TTL_MS,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
         });
 
         return { txnId: intentRef.id, recipientName, bankShortName, feeVnd, totalDebit };

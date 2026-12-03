@@ -1,9 +1,13 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { decodePolyline, haversineMeters, LatLngPoint } from "./getWalkingDirections";
+import {
+    decodePolyline,
+    fetchOsrmRoadDistances,
+    fetchOsrmRoadRoute,
+    findGraphShortestRoute,
+    LatLngPoint,
+} from "./osrmAndGraphRouter";
 
-const MAX_CANDIDATES = 5;
-const WALKING_SPEED_MPS = 80 / 60; // ~4.8 km/h — khớp fallback getWalkingDirections
-const ROUTE_DETOUR_FACTOR = 1.25; // Hệ số đường phố đi bộ so với đường chim bay
+const MAX_CANDIDATES = 10;
 
 interface CandidatePayload {
     branchId: string;
@@ -24,12 +28,10 @@ interface DistanceMatrixElement {
 }
 
 /**
- * Chọn chi nhánh CÓ ĐƯỜNG ĐI BỘ THỰC TẾ NGẮN NHẤT trong tối đa 5 ứng viên.
- *
- * - Có GOOGLE_MAPS_SERVER_KEY + production: 1 request Distance Matrix (mode=walking)
- *   xếp hạng theo duration thực tế → thắng thì gọi Directions lấy polyline.
- * - Emulator/chưa có key: mô phỏng quãng đường đi bộ (Haversine * 1.25) cho từng
- *   ứng viên rồi chọn min — vẫn đảm bảo demo E2E không cần Billing.
+ * Chọn chi nhánh CÓ ĐƯỜNG BỘ NGẮN NHẤT trong các ứng viên:
+ * 1. Google Distance Matrix + Directions API (khi có GOOGLE_MAPS_SERVER_KEY trên production)
+ * 2. OSRM Table + Route API (OpenStreetMap đường bộ thực tế)
+ * 3. Thuật toán A* trên mạng lưới đường & cầu (offline fallback).
  */
 export const getNearestWalkingDirections = onCall<NearestDirectionsPayload>(
     { region: "asia-southeast1" },
@@ -46,7 +48,7 @@ export const getNearestWalkingDirections = onCall<NearestDirectionsPayload>(
         const origin: LatLngPoint = { latitude: originLat, longitude: originLng };
         const apiKey = process.env.GOOGLE_MAPS_SERVER_KEY;
 
-        // ===== Production: Distance Matrix xếp hạng theo thời gian đi bộ thực =====
+        // 1. Production: Google Distance Matrix + Directions
         if (apiKey && process.env.FUNCTIONS_EMULATOR !== "true") {
             const destinations = pool.map((c) => `${c.lat},${c.lng}`).join("|");
             const matrixUrl =
@@ -61,27 +63,25 @@ export const getNearestWalkingDirections = onCall<NearestDirectionsPayload>(
             };
             const elements = matrixJson.rows?.[0]?.elements ?? [];
 
-            // Chọn element OK có duration nhỏ nhất (hòa → distance nhỏ hơn)
             let bestIdx = -1;
-            let bestDuration = Number.POSITIVE_INFINITY;
             let bestDistance = Number.POSITIVE_INFINITY;
+            let bestDuration = Number.POSITIVE_INFINITY;
             elements.forEach((el, i) => {
                 if (el.status !== "OK") return;
-                const duration = Number(el.duration?.value ?? Number.POSITIVE_INFINITY);
                 const distance = Number(el.distance?.value ?? Number.POSITIVE_INFINITY);
+                const duration = Number(el.duration?.value ?? Number.POSITIVE_INFINITY);
                 if (
-                    duration < bestDuration ||
-                    (duration === bestDuration && distance < bestDistance)
+                    distance < bestDistance ||
+                    (distance === bestDistance && duration < bestDuration)
                 ) {
                     bestIdx = i;
-                    bestDuration = duration;
                     bestDistance = distance;
+                    bestDuration = duration;
                 }
             });
 
             if (bestIdx >= 0) {
                 const winner = pool[bestIdx];
-                // Directions API lấy polyline cho chi nhánh thắng
                 const dirUrl =
                     `https://maps.googleapis.com/maps/api/directions/json` +
                     `?origin=${originLat},${originLng}` +
@@ -107,7 +107,6 @@ export const getNearestWalkingDirections = onCall<NearestDirectionsPayload>(
                         evaluatedCandidates: pool.length,
                     };
                 }
-                // Directions lỗi → vẫn trả kết quả Distance Matrix (không polyline)
                 return {
                     targetBranchId: winner.branchId,
                     polylinePoints: [origin, { latitude: winner.lat, longitude: winner.lng }],
@@ -116,31 +115,43 @@ export const getNearestWalkingDirections = onCall<NearestDirectionsPayload>(
                     evaluatedCandidates: pool.length,
                 };
             }
-            // Matrix không trả element OK nào → rơi xuống fallback mô phỏng
         }
 
-        // ===== Fallback Emulator / chưa có key: mô phỏng quãng đường đi bộ =====
-        let winner = pool[0];
-        let winnerMeters = Number.POSITIVE_INFINITY;
-        for (const c of pool) {
-            const dest: LatLngPoint = { latitude: c.lat, longitude: c.lng };
-            const walkingMeters = haversineMeters(origin, dest) * ROUTE_DETOUR_FACTOR;
-            if (walkingMeters < winnerMeters) {
-                winnerMeters = walkingMeters;
-                winner = c;
+        // 2. OSRM Table + Route API
+        const destPoints: LatLngPoint[] = pool.map((c) => ({ latitude: c.lat, longitude: c.lng }));
+        const osrmDistances = await fetchOsrmRoadDistances(origin, destPoints);
+        if (osrmDistances) {
+            let bestIdx = 0;
+            for (let i = 1; i < osrmDistances.length; i++) {
+                if (osrmDistances[i] < osrmDistances[bestIdx]) bestIdx = i;
+            }
+            if (Number.isFinite(osrmDistances[bestIdx])) {
+                const winner = pool[bestIdx];
+                const osrmRoute = await fetchOsrmRoadRoute(origin, destPoints[bestIdx]);
+                if (osrmRoute) {
+                    return {
+                        targetBranchId: winner.branchId,
+                        ...osrmRoute,
+                        evaluatedCandidates: pool.length,
+                    };
+                }
             }
         }
 
-        const dest: LatLngPoint = { latitude: winner.lat, longitude: winner.lng };
-        const walkingMeters = Math.round(haversineMeters(origin, dest) * ROUTE_DETOUR_FACTOR);
-        const durationMinutes = Math.max(1, Math.round(walkingMeters / (WALKING_SPEED_MPS * 60)));
-        const cornerPoint = { latitude: originLat, longitude: winner.lng };
+        // 3. Offline A* trên đồ thị đường & cầu
+        let winner = pool[0];
+        let winnerRoute = findGraphShortestRoute(origin, destPoints[0]);
+        for (let i = 1; i < pool.length; i++) {
+            const candidateRoute = findGraphShortestRoute(origin, destPoints[i]);
+            if (candidateRoute.distanceMeters < winnerRoute.distanceMeters) {
+                winner = pool[i];
+                winnerRoute = candidateRoute;
+            }
+        }
 
         return {
             targetBranchId: winner.branchId,
-            polylinePoints: [origin, cornerPoint, dest],
-            distanceMeters: walkingMeters,
-            durationMinutes,
+            ...winnerRoute,
             evaluatedCandidates: pool.length,
         };
     },

@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import * as crypto from "crypto";
 
 type UtilityCategory =
@@ -102,7 +103,7 @@ export const payUtilityWithOtp = onCall<PayUtilityPayload>(
             });
         }
         if (hashOtp(otpCode, preOtp.salt) !== preOtp.otpHash) {
-            await otpRef.update({ attempts: admin.firestore.FieldValue.increment(1) });
+            await otpRef.update({ attempts: FieldValue.increment(1) });
             throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
                 finDError: "INVALID_OR_EXPIRED_OTP",
             });
@@ -153,7 +154,7 @@ export const payUtilityWithOtp = onCall<PayUtilityPayload>(
                 tx.update(billRef, {
                     status: "PAID",
                     paidByUid: uid,
-                    paidAt: admin.firestore.FieldValue.serverTimestamp(),
+                    paidAt: FieldValue.serverTimestamp(),
                 });
             } else if (category === "MOVIE_TICKET") {
                 const showRef = db.collection("movie_showtimes").doc(cleanCode);
@@ -172,7 +173,7 @@ export const payUtilityWithOtp = onCall<PayUtilityPayload>(
                 finalAmount = Number(showData.ticketPriceVnd) * selectedSeats!.length;
                 referenceCode = `MOV-${selectedSeats!.join("-")}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
                 tx.update(showRef, {
-                    bookedSeats: admin.firestore.FieldValue.arrayUnion(...selectedSeats!),
+                    bookedSeats: FieldValue.arrayUnion(...selectedSeats!),
                 });
             } else if (category === "MOBILE_TOPUP") {
                 referenceCode = `TOPUP-${providerName.toUpperCase()}-${cleanCode.slice(-4)}`;
@@ -186,7 +187,7 @@ export const payUtilityWithOtp = onCall<PayUtilityPayload>(
                 });
             }
 
-            const now = admin.firestore.FieldValue.serverTimestamp();
+            const now = FieldValue.serverTimestamp();
             const txRef = db.collection("transactions").doc();
             const receiptPayload = {
                 txId: txRef.id,

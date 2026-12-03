@@ -36,8 +36,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.R
 import com.haitech.find.core.designsystem.component.FinDAppSettingsCard
@@ -57,15 +59,13 @@ import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.core.settings.LocalAppSettings
 import com.haitech.find.features.auth.domain.contract.EkycStatus
 import com.haitech.find.features.profile.domain.contract.CustomerProfile
-
-/** Pastel Indigo #E0E7FF — icon-box sinh trắc học (chưa có token tương ứng trong bộ màu). */
-private val IndigoPastel = Color(0xFFE0E7FF)
+import com.haitech.find.features.transfer.presentation.TransactionPinBottomSheet
 
 /**
  * CustomerProfileScreen — Hồ sơ cá nhân Customer (SCREEN 3 của `change ui.html`).
  *
  * Tách rõ 2 vùng nghiệp vụ:
- *  - **Thông tin liên hệ** (badge "Tự chỉnh sửa"): Họ tên / SĐT / Địa chỉ sửa được, Email chỉ đọc.
+ *  - **Thông tin liên hệ**: khách hàng gửi yêu cầu thay đổi, Email chỉ đọc.
  *  - **Thông tin định danh** (badge "Cần NV hỗ trợ"): chỉ hiển thị field có thật trong model
  *    (mã khách hàng, họ tên pháp lý, trạng thái eKYC) + ghi chú liên hệ nhân viên.
  *
@@ -83,6 +83,13 @@ fun CustomerProfileScreen(
     val isEditing by viewModel.isEditing.collectAsState()
     val form by viewModel.form.collectAsState()
     val feedback by viewModel.feedback.collectAsState()
+    val showPinSetupSheet by viewModel.showPinSetupSheet.collectAsState()
+    val isPinSubmitting by viewModel.isPinSubmitting.collectAsState()
+    val pinSetupError by viewModel.pinSetupError.collectAsState()
+    val showPasswordChange by viewModel.showPasswordChange.collectAsState()
+    val passwordChangeForm by viewModel.passwordChangeForm.collectAsState()
+    val passwordChangeError by viewModel.passwordChangeError.collectAsState()
+    val isPasswordChanging by viewModel.isPasswordChanging.collectAsState()
 
     Box(
         modifier =
@@ -110,6 +117,8 @@ fun CustomerProfileScreen(
                             onFullNameChange = viewModel::onFullNameChange,
                             onPhoneChange = viewModel::onPhoneChange,
                             onAddressChange = viewModel::onAddressChange,
+                            onDateOfBirthChange = viewModel::onDateOfBirthChange,
+                            onNationalIdChange = viewModel::onNationalIdChange,
                             onEdit = viewModel::startEditing,
                             onSave = viewModel::save,
                             onCancel = viewModel::cancelEditing,
@@ -125,7 +134,8 @@ fun CustomerProfileScreen(
                     item {
                         SecurityAccountCard(
                             onLogout = onLogout,
-                            onChangePassword = viewModel::sendPasswordResetEmail,
+                            onChangePassword = viewModel::openPasswordChange,
+                            onSetTransactionPin = viewModel::openPinSetup,
                         )
                     }
                 }
@@ -141,6 +151,110 @@ fun CustomerProfileScreen(
                     ),
                 onDismiss = viewModel::consumeFeedback,
             )
+        }
+
+        // Sheet cài/đổi mã PIN giao dịch — dùng lại cho cả flow transfer
+        if (showPinSetupSheet) {
+            TransactionPinBottomSheet(
+                isSetup = true,
+                pinError = pinSetupError,
+                isSubmitting = isPinSubmitting,
+                onSubmit = viewModel::submitTransactionPin,
+                onDismiss = viewModel::dismissPinSetup,
+            )
+        }
+
+        if (showPasswordChange) {
+            PasswordChangeDialog(
+                form = passwordChangeForm,
+                error = passwordChangeError,
+                isSubmitting = isPasswordChanging,
+                onPinChange = viewModel::onPasswordPinChange,
+                onNewPasswordChange = viewModel::onNewPasswordChange,
+                onConfirmPasswordChange = viewModel::onConfirmNewPasswordChange,
+                onSubmit = viewModel::submitPasswordChange,
+                onDismiss = viewModel::dismissPasswordChange,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordChangeDialog(
+    form: PasswordChangeForm,
+    error: String?,
+    isSubmitting: Boolean,
+    onPinChange: (String) -> Unit,
+    onNewPasswordChange: (String) -> Unit,
+    onConfirmPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val finD = LocalFinDColors.current
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .neoBrutalistSurface(
+                        backgroundColor = finD.surface,
+                        borderColor = finD.border,
+                        shadowColor = finD.shadow,
+                        cornerRadius = FinDRadii.Card,
+                        borderWidth = FinDBrutal.BorderWidth,
+                        shadowOffset = FinDBrutal.ShadowOffset,
+                    )
+                    .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Đổi mật khẩu bằng PIN",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = finD.text,
+            )
+            Text(
+                text = "Nhập PIN giao dịch để xác nhận thay đổi mật khẩu.",
+                style = MaterialTheme.typography.bodySmall,
+                color = finD.textMuted,
+            )
+            FinDTextField(
+                value = form.pin,
+                onValueChange = onPinChange,
+                label = "PIN giao dịch",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            FinDTextField(
+                value = form.newPassword,
+                onValueChange = onNewPasswordChange,
+                label = "Mật khẩu mới (ít nhất 8 ký tự)",
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            FinDTextField(
+                value = form.confirmPassword,
+                onValueChange = onConfirmPasswordChange,
+                label = "Nhập lại mật khẩu mới",
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            error?.let {
+                Text(text = it, style = MaterialTheme.typography.labelMedium, color = finD.error)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FinDButton(
+                    text = "Hủy",
+                    onClick = onDismiss,
+                    enabled = !isSubmitting,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = finD.surface, contentColor = finD.text),
+                )
+                FinDButton(
+                    text = "Xác nhận",
+                    onClick = onSubmit,
+                    isLoading = isSubmitting,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -196,13 +310,6 @@ private fun ProfileHeroCard(profile: CustomerProfile) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "CIF-${profile.uid}",
-                style = FinDNumericStyles.MetaNumber,
-                fontWeight = FontWeight.Bold,
-                color = finD.textMuted,
-            )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier =
@@ -236,9 +343,8 @@ private fun EkycActionCard(
     status: EkycStatus,
     onNavigateEkyc: () -> Unit,
 ) {
-    if (status == EkycStatus.VERIFIED) {
-        return
-    }
+    // Thẻ eKYC luôn hiển thị trạng thái; chỉ ẩn nút chụp khi đã VERIFIED
+    // (khách đã xác thực không cần chụp lại).
     val finD = LocalFinDColors.current
     SectionCard(
         title = stringResource(R.string.profile_ekyc_verify),
@@ -246,15 +352,22 @@ private fun EkycActionCard(
         badgeColor = status.badgeColor(),
     ) {
         Text(
-            text = stringResource(R.string.profile_ekyc_prompt),
+            text =
+                if (status == EkycStatus.VERIFIED) {
+                    stringResource(R.string.profile_ekyc_verified)
+                } else {
+                    stringResource(R.string.profile_ekyc_prompt)
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = finD.textMuted,
         )
-        FinDButton(
-            text = stringResource(R.string.profile_ekyc_capture),
-            onClick = onNavigateEkyc,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (status != EkycStatus.VERIFIED) {
+            FinDButton(
+                text = stringResource(R.string.profile_ekyc_capture),
+                onClick = onNavigateEkyc,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -340,6 +453,8 @@ private fun ContactSection(
     onFullNameChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onAddressChange: (String) -> Unit,
+    onDateOfBirthChange: (String) -> Unit,
+    onNationalIdChange: (String) -> Unit,
     onEdit: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
@@ -347,15 +462,23 @@ private fun ContactSection(
     val finD = LocalFinDColors.current
     SectionCard(
         title = stringResource(R.string.profile_contact_info),
-        badgeText =
-            if (isEditing) {
-                stringResource(R.string.profile_badge_editing)
-            } else {
-                stringResource(R.string.profile_badge_self_editable)
-            },
-        badgeColor = if (isEditing) finD.accentSoft else finD.accentBlue,
-        action = { if (!isEditing) EditChip(onClick = onEdit) },
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProfileBadge(
+                text =
+                    if (isEditing) {
+                        stringResource(R.string.profile_badge_requesting)
+                    } else {
+                        stringResource(R.string.profile_badge_request_only)
+                    },
+                color = if (isEditing) finD.accentSoft else finD.accentBlue,
+            )
+            if (!isEditing) EditChip(onClick = onEdit)
+        }
         if (isEditing) {
             FinDTextField(
                 value = form.fullName,
@@ -375,6 +498,18 @@ private fun ContactSection(
                 onValueChange = onAddressChange,
                 label = stringResource(R.string.profile_address),
             )
+            FinDTextField(
+                value = form.dateOfBirth,
+                onValueChange = onDateOfBirthChange,
+                label = stringResource(R.string.profile_date_of_birth),
+                placeholder = "yyyy-MM-dd",
+            )
+            FinDTextField(
+                value = form.nationalId,
+                onValueChange = onNationalIdChange,
+                label = stringResource(R.string.profile_national_id),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -386,7 +521,7 @@ private fun ContactSection(
                     colors = ButtonDefaults.buttonColors(containerColor = finD.surface, contentColor = finD.text),
                 )
                 FinDButton(
-                    text = stringResource(R.string.common_save_changes),
+                    text = stringResource(R.string.profile_request_changes),
                     onClick = onSave,
                     modifier = Modifier.weight(1f),
                 )
@@ -396,6 +531,8 @@ private fun ContactSection(
             ReadOnlyField(label = stringResource(R.string.profile_phone), value = profile.phone, mono = true)
             ReadOnlyField(label = stringResource(R.string.profile_email), value = profile.email)
             ReadOnlyField(label = stringResource(R.string.profile_address), value = profile.address)
+            ReadOnlyField(label = stringResource(R.string.profile_date_of_birth), value = profile.dateOfBirth)
+            ReadOnlyField(label = stringResource(R.string.profile_national_id), value = profile.nationalId, mono = true)
         }
     }
 }
@@ -415,7 +552,7 @@ private fun EditChip(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(R.string.common_edit),
+            text = stringResource(R.string.profile_request_start),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.ExtraBold,
             color = finD.onPrimary,
@@ -452,6 +589,10 @@ private fun ReadOnlyField(
                 style = if (mono) FinDNumericStyles.BodyNumber else MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = finD.text,
+                modifier = Modifier.fillMaxWidth(),
+                softWrap = true,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -465,13 +606,11 @@ private fun IdentityInfoCard(profile: CustomerProfile) {
         badgeText = stringResource(R.string.profile_badge_staff_support),
         badgeColor = finD.accentSoft,
     ) {
-        IdentityRow(
-            label = stringResource(R.string.profile_customer_code),
-            value = profile.uid.ifBlank { "—" },
-            mono = true,
-        )
-        RowDivider()
         IdentityRow(label = stringResource(R.string.profile_legal_name), value = profile.fullName)
+        RowDivider()
+        IdentityRow(label = stringResource(R.string.profile_date_of_birth), value = profile.dateOfBirth)
+        RowDivider()
+        IdentityRow(label = stringResource(R.string.profile_national_id), value = profile.nationalId, mono = true)
         RowDivider()
         IdentityRow(label = stringResource(R.string.profile_ekyc_status), value = profile.ekycStatus.label())
         InfoNote(
@@ -551,6 +690,7 @@ private fun InfoNote(text: String) {
 private fun SecurityAccountCard(
     onLogout: () -> Unit,
     onChangePassword: () -> Unit,
+    onSetTransactionPin: () -> Unit,
 ) {
     val finD = LocalFinDColors.current
     val appSettings = LocalAppSettings.current
@@ -575,7 +715,7 @@ private fun SecurityAccountCard(
                         Modifier
                             .size(32.dp)
                             .clip(RoundedCornerShape(FinDRadii.IconBox))
-                            .background(IndigoPastel)
+                            .background(finD.accentIndigo)
                             .border(FinDBrutal.BorderWidth, finD.border, RoundedCornerShape(FinDRadii.IconBox)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -608,6 +748,12 @@ private fun SecurityAccountCard(
             icon = FinDIcons.Lock,
             label = stringResource(R.string.profile_change_password_pin),
             onClick = onChangePassword,
+        )
+
+        SurfaceActionButton(
+            icon = FinDIcons.Fingerprint,
+            label = stringResource(R.string.profile_txn_pin),
+            onClick = onSetTransactionPin,
         )
 
         FinDButton(

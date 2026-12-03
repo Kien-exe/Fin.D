@@ -67,8 +67,13 @@ class OfficerEkycQueueViewModel
         }
 
         fun toggleSelectAll(queue: List<EkycQueueItem>) {
+            val queueIds = queue.map { it.customerUid }.toSet()
             _selectedIds.value =
-                if (_selectedIds.value.size == queue.size) emptySet() else queue.map { it.customerUid }.toSet()
+                if (_selectedIds.value.containsAll(queueIds)) {
+                    _selectedIds.value - queueIds
+                } else {
+                    _selectedIds.value + queueIds
+                }
         }
 
         fun approveSelected() {

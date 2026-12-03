@@ -1,10 +1,14 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import * as admin from "firebase-admin";
+import { onCall } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
-import { requireBankOfficer } from "./middleware/verifyOfficer";
 import { createCustomer } from "./officer/createCustomer";
 import { updateCustomerByOfficer } from "./officer/updateCustomerByOfficer";
+import { requestCustomerProfileChange } from "./officer/requestCustomerProfileChange";
+import { processCustomerProfileChangeRequest } from "./officer/processCustomerProfileChangeRequest";
 import { updateInterestRate } from "./officer/updateInterestRate";
 import { requestOtp } from "./transaction/requestOtp";
+import { setTransactionPin } from "./security/setTransactionPin";
+import { resetPasswordWithPin } from "./security/resetPasswordWithPin";
 import { executeAtomicTransaction } from "./transaction/executeAtomicTransaction";
 import { initiateTransfer } from "./transfer/initiateTransfer";
 import { confirmTransfer } from "./transfer/confirmTransfer";
@@ -22,6 +26,10 @@ import { getWalkingDirections } from "./map/getWalkingDirections";
 import { getNearestWalkingDirections } from "./map/getNearestWalkingDirections";
 import { chatWithAssistant } from "./ai/chatWithAssistant";
 
+// Khởi tạo Admin SDK — bắt buộc trước khi dùng Firestore/Auth trong mọi function.
+// Trên emulator tự động trỏ tới các emulator qua biến môi trường do CLI inject.
+admin.initializeApp();
+
 // Region Singapore — khớp FUNCTIONS_REGION trong FirebaseModule.kt (giảm latency VN)
 setGlobalOptions({ region: "asia-southeast1" });
 
@@ -37,38 +45,17 @@ export const healthCheck = onCall(async (_request) => {
     };
 });
 
-/**
- * TODO: Bank Officer mở tài khoản cho Customer.
- * - RBAC: chỉ cho phép caller có role == BANK_OFFICER.
- * - Ghi vào accounts/{accountNumber} với balance dạng integer VND.
- */
-export const createCustomerAccount = onCall(async (request) => {
-    requireBankOfficer(request);
-    const payload = request.data as {
-        readonly ownerId?: string;
-        readonly accountNumber?: string;
-        readonly type?: "CHECKING" | "SAVING" | "MORTGAGE";
-        readonly initialBalanceVnd?: number;
-        readonly interestRatePercent?: number;
-    };
-    if (!payload?.ownerId || !payload.accountNumber || !payload.type) {
-        throw new HttpsError("invalid-argument", "Payload mở tài khoản không hợp lệ");
-    }
-    // TODO: validate accountNumber, sinh doc accounts/{accountNumber}, balance integer VND
-    throw new HttpsError("unimplemented", "createCustomerAccount chưa triển khai");
-});
-
-// Sprint 2 Dev B: quản lý khách hàng bởi Bank Officer (Custom Claims + audit_logs)
-// Sprint 3 Dev B: 2FA OTP + giao dịch nguyên tử Deposit/Withdraw + lãi suất Officer
-// Sprint 4 Dev B: pipeline chuyển tiền initiateTransfer → requestOtp(txnId) → confirmTransfer
-// + tra cứu người nhận (lookupRecipient) + mô phỏng liên ngân hàng
-// Sprint 5 Dev B: eKYC (enrollEkycProfile/verifyHighValueFace) + cổng thanh toán
-// (createPaymentTopUp + stripeWebhook/vnpayIpn + devSimulatePaymentCallback)
+// Danh sách Cloud Functions theo nhóm nghiệp vụ — implementation ở các thư mục con
+// (officer, security, transaction, transfer, ekyc, payment, utilities, map, ai).
 export {
     createCustomer,
     updateCustomerByOfficer,
+    requestCustomerProfileChange,
+    processCustomerProfileChangeRequest,
     updateInterestRate,
     requestOtp,
+    setTransactionPin,
+    resetPasswordWithPin,
     executeAtomicTransaction,
     initiateTransfer,
     confirmTransfer,

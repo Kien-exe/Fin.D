@@ -102,7 +102,15 @@ export function buildRuleBasedReply(
         };
     }
 
-    if (msg.includes("lịch sử") || msg.includes("tháng này") || msg.includes("chi tiêu") || msg.includes("số dư")) {
+    if (
+        msg.includes("lịch sử") ||
+        msg.includes("tháng này") ||
+        msg.includes("chi tiêu") ||
+        msg.includes("số dư") ||
+        msg.includes("bao nhiêu tiền") ||
+        msg.includes("số tiền") ||
+        msg.includes("còn bao nhiêu")
+    ) {
         return {
             text:
                 `Tóm tắt tài chính tháng ${summary.monthLabel}:\n` +

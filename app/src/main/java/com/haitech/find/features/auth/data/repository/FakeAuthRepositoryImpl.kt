@@ -49,9 +49,31 @@ class FakeAuthRepositoryImpl
             return FinDResult.Success(profile)
         }
 
-        override suspend fun resetPassword(email: String): FinDResult<Unit> {
+        override suspend fun activateAccount(email: String, temporaryPassword: String, newPassword: String): FinDResult<Unit> {
             delay(500)
-            return FinDResult.Success(Unit)
+            return if (email.isNotBlank() && temporaryPassword.length >= 8 && newPassword.length >= 8) {
+                FinDResult.Success(Unit)
+            } else {
+                FinDResult.Failure(FinDError.Unknown("Thông tin kích hoạt không hợp lệ"))
+            }
+        }
+
+        override suspend fun changePasswordWithPin(pin: String, newPassword: String): FinDResult<Unit> {
+            delay(300)
+            return if (currentUser.value != null && pin.matches(Regex("^\\d{6}$")) && newPassword.length >= 8) {
+                FinDResult.Success(Unit)
+            } else {
+                FinDResult.Failure(FinDError.Unknown("PIN hoặc mật khẩu mới không hợp lệ"))
+            }
+        }
+
+        override suspend fun resetPasswordWithPin(email: String, pin: String, newPassword: String): FinDResult<Unit> {
+            delay(500)
+            return if (email.contains("@") && pin.matches(Regex("^\\d{6}$")) && newPassword.length >= 8) {
+                FinDResult.Success(Unit)
+            } else {
+                FinDResult.Failure(FinDError.Unknown("Email, PIN hoặc mật khẩu mới không hợp lệ"))
+            }
         }
 
         override suspend fun logout(): FinDResult<Unit> {

@@ -43,10 +43,12 @@
     <string name="auth_show_password">Show password</string>
     <string name="auth_forgot_password">Forgot password?</string>
     <string name="auth_login_action">Log in</string>
-    <string name="auth_security_footer">Secure your account with eKYC and Smart OTP verification.</string>
+    <string name="auth_security_footer">Built by the Hai-Tech Team • Digital Banking Security</string>
 
     <!-- ===== Account Dashboard ===== -->
     <string name="dashboard_greeting_morning">Good morning,</string>
+    <string name="dashboard_greeting_afternoon">Good afternoon,</string>
+    <string name="dashboard_greeting_evening">Good evening,</string>
     <string name="dashboard_greeting_hello">Hello, %1$s</string>
     <string name="dashboard_total_assets">TOTAL ASSETS</string>
     <string name="dashboard_hide_balance">Hide balance</string>
@@ -73,8 +75,12 @@
     <!-- ===== Customer Profile ===== -->
     <string name="profile_contact_info">Contact information</string>
     <string name="profile_ekyc_verify">eKYC verification</string>
-    <string name="profile_badge_editing">Editing</string>
-    <string name="profile_badge_self_editable">Self-editable</string>
+    <string name="profile_badge_editing">Requesting a change</string>
+    <string name="profile_badge_self_editable">Request only</string>
+    <string name="profile_badge_requesting">Requesting a change</string>
+    <string name="profile_badge_request_only">Changes need officer approval</string>
+    <string name="profile_request_changes">Request profile changes</string>
+    <string name="profile_request_start">Request changes</string>
     <string name="profile_identity_info">Identity information</string>
     <string name="profile_badge_staff_support">Staff support required</string>
     <string name="profile_security_account">Security &amp; Account</string>
@@ -82,15 +88,19 @@
     <string name="profile_phone">Phone number</string>
     <string name="profile_email">Email</string>
     <string name="profile_address">Permanent address</string>
-    <string name="profile_customer_code">Customer code</string>
+    <string name="profile_date_of_birth">Date of birth (yyyy-MM-dd)</string>
+    <string name="profile_national_id">Citizen ID</string>
     <string name="profile_legal_name">Legal name</string>
     <string name="profile_ekyc_status">eKYC status</string>
-    <string name="profile_identity_note">To change your ID card, legal name, or date of birth, please request support from a bank staff member.</string>
+    <string name="profile_identity_note">Identity details update after a bank officer processes your request.</string>
     <string name="profile_ekyc_prompt">Complete identity verification to use all Fin.D features.</string>
     <string name="profile_ekyc_capture">Capture eKYC photo</string>
     <string name="profile_biometric_login">Biometric login</string>
     <string name="profile_biometric_method">FaceID / Fingerprint</string>
-    <string name="profile_change_password_pin">Change password</string>
+    <string name="profile_change_password_pin">Change password with PIN</string>
+    <string name="profile_txn_pin">Transaction PIN</string>
+    <string name="profile_txn_pin_sub">Verified before receiving transfer OTP</string>
+    <string name="profile_txn_pin_success">Transaction PIN set successfully</string>
     <string name="profile_ekyc_unverified">Unverified</string>
     <string name="profile_ekyc_pending">Pending review</string>
     <string name="profile_ekyc_verified">Verified</string>
@@ -147,14 +157,14 @@
     <string name="map_view_fallback">View branches in central Ho Chi Minh City</string>
     <string name="map_title">Fin.D Branches</string>
     <string name="map_branch_count">%1$s branches nearest to you</string>
-    <string name="map_shortest_walk">Shortest walking route</string>
+    <string name="map_shortest_walk">Shortest road route</string>
     <string name="map_route_summary">%1$s min • %2$s</string>
     <string name="map_nearest">Nearest</string>
     <string name="map_branch_label">Branch</string>
     <string name="map_open_hours">Open hours: %1$s</string>
     <string name="map_hotline">Hotline: %1$s</string>
-    <string name="map_walking_info">Walk: %1$s min (%2$s)</string>
-    <string name="map_navigate_walk">Navigate shortest walking route</string>
+    <string name="map_walking_info">Road route: %1$s min (%2$s)</string>
+    <string name="map_navigate_walk">Navigate shortest road route</string>
 
     <!-- ===== AI Chat ===== -->
     <string name="chat_assistant_title">Fin.D Assistant</string>
@@ -182,4 +192,10 @@
     <string name="officer_ekyc_unverified">Not eKYC\'d</string>
     <string name="officer_ekyc_pending">Pending review</string>
     <string name="officer_ekyc_verified">Approved</string>
+    <string name="officer_search_toggle_desc">Search customers</string>
+    <string name="officer_search_label">Search customers</string>
+    <string name="officer_search_placeholder">Name, email or phone number...</string>
+    <string name="officer_search_clear_desc">Clear search keyword</string>
+    <string name="officer_search_close_desc">Close search box</string>
+    <string name="officer_search_empty">No matching customers found</string>
 </resources>

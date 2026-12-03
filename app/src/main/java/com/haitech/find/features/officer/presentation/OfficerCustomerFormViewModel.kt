@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.haitech.find.core.domain.FinDResult
 import com.haitech.find.core.domain.toUiMessage
 import com.haitech.find.features.auth.domain.contract.EkycStatus
+import com.haitech.find.features.officer.domain.contract.CustomerCreationResult
 import com.haitech.find.features.officer.domain.contract.CustomerSummary
 import com.haitech.find.features.officer.domain.contract.OfficerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,12 +23,18 @@ data class OfficerCustomerFormState(
     val fullName: String = "",
     val email: String = "",
     val phone: String = "",
+    val address: String = "",
+    val dateOfBirth: String = "",
+    val nationalId: String = "",
     val ekycStatus: EkycStatus = EkycStatus.UNVERIFIED,
     val fullNameError: String? = null,
     val emailError: String? = null,
     val phoneError: String? = null,
+    val dateOfBirthError: String? = null,
+    val nationalIdError: String? = null,
     val feedback: String? = null,
     val isSaved: Boolean = false,
+    val createdCustomerCredentials: CustomerCreationResult? = null,
 )
 
 @HiltViewModel
@@ -66,6 +73,9 @@ class OfficerCustomerFormViewModel
                                     fullName = customer.fullName,
                                     email = customer.email,
                                     phone = customer.phone,
+                                    address = customer.address,
+                                    dateOfBirth = customer.dateOfBirth,
+                                    nationalId = customer.nationalId,
                                     ekycStatus = customer.ekycStatus,
                                 )
                             }
@@ -89,6 +99,18 @@ class OfficerCustomerFormViewModel
             _state.update { it.copy(phone = value, phoneError = null) }
         }
 
+        fun onAddressChange(value: String) {
+            _state.update { it.copy(address = value) }
+        }
+
+        fun onDateOfBirthChange(value: String) {
+            _state.update { it.copy(dateOfBirth = value, dateOfBirthError = null) }
+        }
+
+        fun onNationalIdChange(value: String) {
+            _state.update { it.copy(nationalId = value.filter(Char::isDigit).take(12), nationalIdError = null) }
+        }
+
         fun onEkycStatusChange(status: EkycStatus) {
             _state.update { it.copy(ekycStatus = status) }
         }
@@ -108,9 +130,22 @@ class OfficerCustomerFormViewModel
                     else -> null
                 }
             val phoneError = if (current.phone.isBlank()) "Số điện thoại không được để trống" else null
-            if (fullNameError != null || emailError != null || phoneError != null) {
+            val dateOfBirthError =
+                if (!current.dateOfBirth.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) {
+                    "Ngày sinh phải theo định dạng yyyy-MM-dd"
+                } else {
+                    null
+                }
+            val nationalIdError = if (!current.nationalId.matches(Regex("^\\d{12}$"))) "CCCD phải gồm 12 chữ số" else null
+            if (fullNameError != null || emailError != null || phoneError != null || dateOfBirthError != null || nationalIdError != null) {
                 _state.update {
-                    it.copy(fullNameError = fullNameError, emailError = emailError, phoneError = phoneError)
+                    it.copy(
+                        fullNameError = fullNameError,
+                        emailError = emailError,
+                        phoneError = phoneError,
+                        dateOfBirthError = dateOfBirthError,
+                        nationalIdError = nationalIdError,
+                    )
                 }
                 return
             }
@@ -121,20 +156,32 @@ class OfficerCustomerFormViewModel
                     fullName = current.fullName.trim(),
                     email = email,
                     phone = current.phone.trim(),
+                    address = current.address.trim(),
                     ekycStatus = current.ekycStatus,
+                    dateOfBirth = current.dateOfBirth.trim(),
+                    nationalId = current.nationalId.trim(),
                 )
             viewModelScope.launch {
                 _state.update { it.copy(isSaving = true, feedback = null) }
-                val result =
-                    if (loadedCustomerId == null) {
-                        officerRepository.createCustomer(customer)
-                    } else {
-                        officerRepository.updateCustomer(customer)
+                if (loadedCustomerId == null) {
+                    when (val result = officerRepository.createCustomer(customer)) {
+                        is FinDResult.Success ->
+                            _state.update {
+                                it.copy(
+                                    isSaving = false,
+                                    isSaved = true,
+                                    createdCustomerCredentials = result.data,
+                                )
+                            }
+                        is FinDResult.Failure ->
+                            _state.update { it.copy(isSaving = false, feedback = result.error.toUiMessage()) }
                     }
-                when (result) {
-                    is FinDResult.Success -> _state.update { it.copy(isSaving = false, isSaved = true) }
-                    is FinDResult.Failure ->
-                        _state.update { it.copy(isSaving = false, feedback = result.error.toUiMessage()) }
+                } else {
+                    when (val result = officerRepository.updateCustomer(customer)) {
+                        is FinDResult.Success -> _state.update { it.copy(isSaving = false, isSaved = true) }
+                        is FinDResult.Failure ->
+                            _state.update { it.copy(isSaving = false, feedback = result.error.toUiMessage()) }
+                    }
                 }
             }
         }

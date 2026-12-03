@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { requireBankOfficer } from "../middleware/verifyOfficer";
 
 interface ApproveEkycPayload {
@@ -21,7 +22,7 @@ export const approveEkycProfiles = onCall<ApproveEkycPayload>(
         }
 
         const db = admin.firestore();
-        const now = admin.firestore.FieldValue.serverTimestamp();
+        const now = FieldValue.serverTimestamp();
         const batch = db.batch();
 
         for (const uid of customerUids) {

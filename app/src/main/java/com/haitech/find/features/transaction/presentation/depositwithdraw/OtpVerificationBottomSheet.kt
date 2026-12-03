@@ -44,6 +44,7 @@ fun OtpVerificationBottomSheet(
     onConfirmOtp: (String) -> Unit,
     onDismiss: () -> Unit,
     devOtpCode: String? = null,
+    feeInfoText: String? = null,
 ) {
     var otpCode by remember { mutableStateOf("") }
     var remainingSeconds by remember { mutableIntStateOf(OTP_RESEND_SECONDS) }
@@ -68,6 +69,12 @@ fun OtpVerificationBottomSheet(
                 text = "Số tiền giao dịch: $amountFormatted",
                 style = FinDNumericStyles.AmountMedium,
             )
+            if (feeInfoText != null) {
+                Text(
+                    text = feeInfoText,
+                    style = FinDNumericStyles.MetaNumber,
+                )
+            }
 
             // Mã OTP debug — CHỈ hiển thị khi chạy Firebase Emulator (không có SMS thật)
             if (devOtpCode != null) {

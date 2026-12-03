@@ -67,6 +67,10 @@ class EkycCameraViewModel
         private var targetCustomerUid: String = ""
         private var initialized = false
 
+        // One-shot: TURN_LEFT chỉ auto-capture 1 lần — tránh analyzer detect lặp
+        // trong lúc takePicture → spam capture → UI đơ. Retry qua nút thủ công.
+        private var autoCaptureConsumed = false
+
         fun initSession(
             customerUid: String?,
             mode: EkycMode,
@@ -74,6 +78,7 @@ class EkycCameraViewModel
             if (initialized) return
             initialized = true
             targetCustomerUid = customerUid.orEmpty()
+            autoCaptureConsumed = false
             _uiState.update { it.copy(mode = mode) }
             if (targetCustomerUid.isBlank()) {
                 viewModelScope.launch {
@@ -102,7 +107,10 @@ class EkycCameraViewModel
             val state = _uiState.value
             if (state.isUploading || state.isCompleted || step != state.currentStep) return
             if (step == LivenessStep.TURN_LEFT) {
-                // Bước cuối: yêu cầu màn hình tự chụp ảnh luôn
+                // Bước cuối: yêu cầu màn hình tự chụp ảnh — chỉ 1 lần duy nhất
+                // (analyzer vẫn detect TURN_LEFT mỗi frame trong lúc chụp)
+                if (autoCaptureConsumed) return
+                autoCaptureConsumed = true
                 _uiState.update { it.copy(autoCapturePending = true, livenessGuidance = null) }
             } else {
                 advanceLivenessStep()

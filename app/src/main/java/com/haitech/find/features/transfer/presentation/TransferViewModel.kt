@@ -16,6 +16,7 @@ import com.haitech.find.features.transaction.domain.contract.TransferInitiation
 import com.haitech.find.features.transaction.domain.usecase.ConfirmTransferUseCase
 import com.haitech.find.features.transaction.domain.usecase.InitiateTransferUseCase
 import com.haitech.find.features.transaction.domain.usecase.RequestOtpUseCase
+import com.haitech.find.features.transaction.domain.usecase.SetTransactionPinUseCase
 import com.haitech.find.features.transfer.domain.contract.BankInfo
 import com.haitech.find.features.transfer.domain.contract.RecentRecipient
 import com.haitech.find.features.transfer.domain.usecase.GetRecentRecipientsUseCase
@@ -53,6 +54,11 @@ data class TransferUiState(
     val isSubmitting: Boolean = false,
     val showOtpSheet: Boolean = false,
     val otpError: String? = null,
+    // Bước step-up: PIN giao dịch 6 số (server verify trong requestOtp).
+    // pinSheetIsSetup = true khi user chưa cài PIN → sheet hiển thị chế độ đặt PIN.
+    val showPinSheet: Boolean = false,
+    val pinSheetIsSetup: Boolean = false,
+    val pinError: String? = null,
     val devOtpCode: String? = null,
     // Phiên chuyển tiền đang chờ OTP (từ initiateTransfer) + kết quả validate server
     val pendingTxnId: String? = null,
@@ -70,7 +76,7 @@ data class TransferUiState(
  * `idempotencyKey` chỉ gắn ở confirmTransfer (chống double-submit); OTP gắn txnId.
  */
 @HiltViewModel
-@Suppress("LongParameterList") // VM điều phối nhiều usecase domain — chấp nhận được
+@Suppress("LongParameterList", "TooManyFunctions") // VM điều phối nhiều usecase domain — chấp nhận được
 class TransferViewModel
     @Inject
     constructor(
@@ -82,6 +88,7 @@ class TransferViewModel
         private val requestOtpUseCase: RequestOtpUseCase,
         private val initiateTransferUseCase: InitiateTransferUseCase,
         private val confirmTransferUseCase: ConfirmTransferUseCase,
+        private val setTransactionPinUseCase: SetTransactionPinUseCase,
         private val faceVerifyTokenStore: FaceVerifyTokenStore,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(TransferUiState())
@@ -90,6 +97,10 @@ class TransferViewModel
         private var lookupJob: Job? = null
         private var initialized = false
         private var idempotencyKey: String = ""
+
+        // Cache trạng thái PIN (null = chưa load) + PIN vừa nhập cho phiên hiện tại
+        private var transactionPinSet: Boolean? = null
+        private var pendingPin: String? = null
 
         fun init() {
             if (initialized) return
@@ -253,7 +264,67 @@ class TransferViewModel
             if (idempotencyKey.isBlank()) {
                 idempotencyKey = UUID.randomUUID().toString()
             }
-            initiateThenRequestOtp()
+            // Step-up cuối trước pipeline: PIN giao dịch do user tự cài trong Hồ sơ.
+            // Sheet PIN sẽ gọi onTransactionPinSubmit → initiateTransfer → requestOtp(pin).
+            viewModelScope.launch {
+                if (transactionPinSet == null) {
+                    transactionPinSet =
+                        getCurrentUserUseCase().first()?.transactionPinSet == true
+                }
+                _uiState.update {
+                    it.copy(
+                        showPinSheet = true,
+                        pinSheetIsSetup = transactionPinSet != true,
+                        pinError = null,
+                    )
+                }
+            }
+        }
+
+        /** Sheet PIN submit: chế độ cài đặt → setTransactionPin trước, sau đó đi tiếp pipeline. */
+        fun onTransactionPinSubmit(pin: String) {
+            val state = _uiState.value
+            if (state.isSubmitting || pin.length != PIN_LENGTH) return
+            if (state.pinSheetIsSetup) {
+                viewModelScope.launch {
+                    _uiState.update { it.copy(isSubmitting = true, pinError = null) }
+                    when (val result = setTransactionPinUseCase(pin)) {
+                        is FinDResult.Success -> {
+                            transactionPinSet = true
+                            _uiState.update {
+                                it.copy(isSubmitting = false, pinSheetIsSetup = false)
+                            }
+                            continueWithPin(pin)
+                        }
+                        is FinDResult.Failure ->
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    pinError = result.error.toUiMessage(),
+                                )
+                            }
+                    }
+                }
+            } else {
+                continueWithPin(pin)
+            }
+        }
+
+        private fun continueWithPin(pin: String) {
+            pendingPin = pin
+            val txnId = _uiState.value.pendingTxnId
+            if (txnId != null) {
+                // Đã initiate từ lần nhập PIN trước (sai PIN) — xin lại OTP cho cùng phiên
+                requestOtpInternal(txnId, pin, pinStage = true)
+            } else {
+                initiateThenRequestOtp()
+            }
+        }
+
+        fun dismissPinSheet() {
+            if (!_uiState.value.isSubmitting) {
+                _uiState.update { it.copy(showPinSheet = false, pinError = null) }
+            }
         }
 
         /** Gọi sau khi màn hình đã điều hướng sang camera xác thực mặt. */
@@ -303,7 +374,7 @@ class TransferViewModel
                                 pendingInitiation = result.data,
                             )
                         }
-                        requestOtpInternal(result.data.txnId)
+                        requestOtpInternal(result.data.txnId, pendingPin, pinStage = true)
                     }
                     is FinDResult.Failure ->
                         _uiState.update {
@@ -317,14 +388,26 @@ class TransferViewModel
             }
         }
 
-        private fun requestOtpInternal(txnId: String) {
+        private fun requestOtpInternal(
+            txnId: String,
+            transactionPin: String? = null,
+            pinStage: Boolean = false,
+        ) {
             viewModelScope.launch {
-                _uiState.update { it.copy(isSubmitting = true, otpError = null) }
-                when (val result = requestOtpUseCase(txSessionId = txnId)) {
+                _uiState.update { it.copy(isSubmitting = true, otpError = null, pinError = null) }
+                when (
+                    val result =
+                        requestOtpUseCase(
+                            txSessionId = txnId,
+                            transactionPin = transactionPin,
+                            requireTransactionPin = true,
+                        )
+                ) {
                     is FinDResult.Success ->
                         _uiState.update {
                             it.copy(
                                 isSubmitting = false,
+                                showPinSheet = false,
                                 showOtpSheet = true,
                                 otpError = null,
                                 devOtpCode = result.data.devOtpCode,
@@ -335,7 +418,9 @@ class TransferViewModel
                             it.copy(
                                 isSubmitting = false,
                                 showOtpSheet = false,
-                                toastMessage = result.error.toUiMessage(),
+                                // Lỗi ở bước PIN → báo inline trong sheet PIN, giữ sheet mở
+                                pinError = if (pinStage) result.error.toUiMessage() else it.pinError,
+                                toastMessage = if (pinStage) null else result.error.toUiMessage(),
                                 isOffline = result.error is FinDError.NetworkUnavailable,
                             )
                         }
@@ -366,22 +451,18 @@ class TransferViewModel
                             it.copy(
                                 isSubmitting = false,
                                 showOtpSheet = false,
+                                showPinSheet = false,
+                                pinError = null,
                                 devOtpCode = null,
                                 pendingTxnId = null,
                                 pendingInitiation = null,
                                 receipt =
-                                    TransferReceiptData(
+                                    buildReceipt(
                                         txId = result.data,
                                         amount = Money(amount),
-                                        recipientName =
-                                            initiation?.recipientName
-                                                ?: state.resolvedRecipientName.orEmpty(),
-                                        recipientAccountNumber = state.recipientAccountNumber,
-                                        bankShortName =
-                                            initiation?.bankShortName
-                                                ?: state.recipientBankShortName,
+                                        state = state,
+                                        initiation = initiation,
                                         note = note,
-                                        timestampMs = System.currentTimeMillis(),
                                     ),
                             )
                         }
@@ -415,9 +496,36 @@ class TransferViewModel
             _uiState.update { it.copy(receipt = null) }
         }
 
+        /** Báo lỗi step-up auth (vân tay/PIN) lên Toast — không đi vào pipeline OTP. */
+        fun notifyAuthError(message: String) {
+            _uiState.update { it.copy(toastMessage = message) }
+        }
+
         fun clearToast() {
             _uiState.update { it.copy(toastMessage = null) }
         }
+
+        private fun buildReceipt(
+            txId: String,
+            amount: Money,
+            state: TransferUiState,
+            initiation: TransferInitiation?,
+            note: String,
+        ): TransferReceiptData =
+            TransferReceiptData(
+                txId = txId,
+                amount = amount,
+                recipientName =
+                    initiation?.recipientName
+                        ?: state.resolvedRecipientName.orEmpty(),
+                recipientAccountNumber = state.recipientAccountNumber,
+                bankShortName =
+                    initiation?.bankShortName
+                        ?: state.recipientBankShortName,
+                note = note,
+                timestampMs = System.currentTimeMillis(),
+                feeVnd = initiation?.feeVnd ?: 0L,
+            )
 
         /** Debounce 400ms tra cứu tên chủ TK — hủy job cũ, chỉ tra khi đủ số TK. */
         private fun scheduleLookup() {
@@ -467,9 +575,10 @@ class TransferViewModel
 
         private companion object {
             const val OTP_LENGTH = 6
+            const val PIN_LENGTH = 6
             const val MIN_AMOUNT_VND = 10_000L
             const val HIGH_VALUE_VERIFY_THRESHOLD_VND = 20_000_000L
-            const val MIN_ACCOUNT_LENGTH = 6
+            const val MIN_ACCOUNT_LENGTH = 10
             const val LOOKUP_DEBOUNCE_MS = 400L
             const val INTERNAL_BANK_CODE = "FIND"
             val BANK_SHORT_NAMES =

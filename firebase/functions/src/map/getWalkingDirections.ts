@@ -1,4 +1,13 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import {
+    decodePolyline,
+    fetchOsrmRoadRoute,
+    findGraphShortestRoute,
+    LatLngPoint,
+} from "./osrmAndGraphRouter";
+
+export type { LatLngPoint };
+export { decodePolyline, haversineMeters } from "./osrmAndGraphRouter";
 
 interface DirectionsPayload {
     originLat: number;
@@ -8,61 +17,11 @@ interface DirectionsPayload {
     targetBranchId: string;
 }
 
-export interface LatLngPoint {
-    latitude: number;
-    longitude: number;
-}
-
-/** Giải mã chuỗi Encoded Polyline chuẩn Google Maps. */
-export function decodePolyline(encoded: string): LatLngPoint[] {
-    const points: LatLngPoint[] = [];
-    let index = 0;
-    let lat = 0;
-    let lng = 0;
-
-    while (index < encoded.length) {
-        let shift = 0;
-        let result = 0;
-        let byte: number;
-        do {
-            byte = encoded.charCodeAt(index++) - 63;
-            result |= (byte & 0x1f) << shift;
-            shift += 5;
-        } while (byte >= 0x20);
-        lat += result & 1 ? ~(result >> 1) : result >> 1;
-
-        shift = 0;
-        result = 0;
-        do {
-            byte = encoded.charCodeAt(index++) - 63;
-            result |= (byte & 0x1f) << shift;
-            shift += 5;
-        } while (byte >= 0x20);
-        lng += result & 1 ? ~(result >> 1) : result >> 1;
-
-        points.push({ latitude: lat / 1e5, longitude: lng / 1e5 });
-    }
-    return points;
-}
-
-export function haversineMeters(
-    a: LatLngPoint,
-    b: LatLngPoint,
-): number {
-    const R = 6371000;
-    const toRad = (deg: number) => (deg * Math.PI) / 180;
-    const dLat = toRad(b.latitude - a.latitude);
-    const dLng = toRad(b.longitude - a.longitude);
-    const sinA =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
-    return Math.round(2 * R * Math.atan2(Math.sqrt(sinA), Math.sqrt(1 - sinA)));
-}
-
 /**
- * Proxy Google Directions/Routes API — giấu GOOGLE_MAPS_SERVER_KEY phía server.
- * Emulator/chưa cấu hình key → fallback tuyến đi bộ mô phỏng (Haversine * 1.25,
- * tốc độ 80 m/phút ≈ 4.8 km/h) để demo E2E không cần Billing.
+ * Định tuyến đường bộ ngắn nhất:
+ * 1. Google Directions API (khi có GOOGLE_MAPS_SERVER_KEY trên production)
+ * 2. OSRM OpenStreetMap (đường phố thực tế không cần key)
+ * 3. Thuật toán A* trên mạng lưới đường & cầu (offline fallback, không nối đường chim bay).
  */
 export const getWalkingDirections = onCall<DirectionsPayload>(
     { region: "asia-southeast1" },
@@ -74,7 +33,7 @@ export const getWalkingDirections = onCall<DirectionsPayload>(
         const { originLat, originLng, destLat, destLng, targetBranchId } = request.data;
         const apiKey = process.env.GOOGLE_MAPS_SERVER_KEY;
 
-        // Gọi Google Directions API (mode=walking) khi có Server Key thật
+        // 1. Google Directions API khi có Server Key thật
         if (apiKey && process.env.FUNCTIONS_EMULATOR !== "true") {
             const url =
                 `https://maps.googleapis.com/maps/api/directions/json` +
@@ -84,7 +43,10 @@ export const getWalkingDirections = onCall<DirectionsPayload>(
             const resp = await fetch(url);
             const json = (await resp.json()) as {
                 status?: string;
-                routes?: { legs?: { distance?: { value?: number }; duration?: { value?: number } }[]; overview_polyline?: { points?: string } }[];
+                routes?: {
+                    legs?: { distance?: { value?: number }; duration?: { value?: number } }[];
+                    overview_polyline?: { points?: string };
+                }[];
             };
             if (json.status === "OK" && json.routes?.length) {
                 const route = json.routes[0];
@@ -101,20 +63,17 @@ export const getWalkingDirections = onCall<DirectionsPayload>(
             }
         }
 
-        // Fallback tuyến đi bộ mô phỏng cho Emulator / chưa có Billing Google Maps
-        const origin = { latitude: originLat, longitude: originLng };
-        const dest = { latitude: destLat, longitude: destLng };
-        const straightMeters = haversineMeters(origin, dest);
-        const walkingMeters = Math.round(straightMeters * 1.25); // Hệ số đường phố đi bộ
-        const durationMinutes = Math.max(1, Math.round(walkingMeters / 80));
+        const origin: LatLngPoint = { latitude: originLat, longitude: originLng };
+        const dest: LatLngPoint = { latitude: destLat, longitude: destLng };
 
-        // Điểm gãy góc L mô phỏng đi theo lưới đường phố
-        const cornerPoint = { latitude: originLat, longitude: destLng };
-        return {
-            targetBranchId,
-            polylinePoints: [origin, cornerPoint, dest],
-            distanceMeters: walkingMeters,
-            durationMinutes,
-        };
+        // 2. OSRM (đường bộ thực tế OpenStreetMap)
+        const osrmRoute = await fetchOsrmRoadRoute(origin, dest);
+        if (osrmRoute) {
+            return { targetBranchId, ...osrmRoute };
+        }
+
+        // 3. Offline A* trên đồ thị đường & cầu
+        const graphRoute = findGraphShortestRoute(origin, dest);
+        return { targetBranchId, ...graphRoute };
     },
 );

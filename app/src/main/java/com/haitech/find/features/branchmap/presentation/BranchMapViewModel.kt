@@ -24,8 +24,8 @@ import javax.inject.Inject
 /** Tâm TP.HCM — fallback khi không có quyền GPS. */
 private val FALLBACK_CENTER = GeoPoint(10.7769, 106.7009)
 
-/** Số chi nhánh Haversine gần nhất được đem so đường đi bộ thực tế (Distance Matrix). */
-private const val MAX_ROUTE_CANDIDATES = 5
+/** Số chi nhánh tối đa gửi đi đối chiếu lộ trình đường bộ chi tiết. */
+private const val MAX_ROUTE_CANDIDATES = 10
 
 /** State màn Bản đồ chi nhánh: danh sách + vị trí user + chi nhánh chọn + route đi bộ. */
 data class BranchMapUiState(
@@ -139,13 +139,24 @@ class BranchMapViewModel
                             )
                     ) {
                         is FinDResult.Success -> {
+                            val route = result.data
+                            val updatedBranches =
+                                sorted
+                                    .map { item ->
+                                        if (item.branch.id == route.targetBranchId && route.distanceMeters > 0) {
+                                            item.copy(distanceMeters = route.distanceMeters)
+                                        } else {
+                                            item
+                                        }
+                                    }.sortedBy { it.distanceMeters }
                             val winner =
-                                sorted.firstOrNull { it.branch.id == result.data.targetBranchId }
-                                    ?: sorted.first()
+                                updatedBranches.firstOrNull { it.branch.id == route.targetBranchId }
+                                    ?: updatedBranches.first()
                             _uiState.update {
                                 it.copy(
+                                    branchesState = UiState.Success(updatedBranches),
                                     isLoadingRoute = false,
-                                    activeRoute = result.data,
+                                    activeRoute = route,
                                     selectedBranch = winner,
                                     sheetBranch = null,
                                 )

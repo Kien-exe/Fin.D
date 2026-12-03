@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 import com.haitech.find.core.data.toFinDError
 import com.haitech.find.core.domain.FinDError
 import com.haitech.find.core.domain.FinDResult
@@ -34,6 +35,7 @@ class FirebaseAuthRepositoryImpl
     constructor(
         private val firebaseAuth: FirebaseAuth,
         private val firestore: FirebaseFirestore,
+        private val functions: FirebaseFunctions,
     ) : AuthRepository {
         override fun observeCurrentUser(): Flow<UserProfile?> =
             callbackFlow {
@@ -81,18 +83,45 @@ class FirebaseAuthRepositoryImpl
                 FinDResult.Failure(e.toFinDError())
             }
 
-        override suspend fun resetPassword(email: String): FinDResult<Unit> =
-            try {
-                firebaseAuth.sendPasswordResetEmail(email.trim()).await()
+        override suspend fun activateAccount(
+            email: String,
+            temporaryPassword: String,
+            newPassword: String,
+        ): FinDResult<Unit> {
+            var signedInForActivation = false
+            return try {
+                val user = firebaseAuth.signInWithEmailAndPassword(email.trim(), temporaryPassword).await().user
+                    ?: return FinDResult.Failure(FinDError.Unknown("Không xác thực được thông tin kích hoạt."))
+                signedInForActivation = true
+                user.updatePassword(newPassword).await()
+                firebaseAuth.signOut()
                 FinDResult.Success(Unit)
             } catch (e: FirebaseException) {
-                // Không tiết lộ email có tồn tại hay không (chống User Enumeration)
-                Log.w(TAG, "sendPasswordResetEmail failed", e)
-                FinDResult.Success(Unit)
+                FinDResult.Failure(e.toFinDError("Email hoặc mật khẩu khởi tạo không đúng."))
             } catch (e: java.io.IOException) {
-                Log.w(TAG, "sendPasswordResetEmail network error", e)
-                FinDResult.Success(Unit)
+                FinDResult.Failure(e.toFinDError())
+            } finally {
+                if (signedInForActivation) firebaseAuth.signOut()
             }
+        }
+
+        override suspend fun changePasswordWithPin(pin: String, newPassword: String): FinDResult<Unit> {
+            if (firebaseAuth.currentUser == null) return FinDResult.Failure(FinDError.UnauthorizedRole)
+            return callPasswordPinFunction(mapOf(FIELD_PIN to pin, FIELD_NEW_PASSWORD to newPassword))
+        }
+
+        override suspend fun resetPasswordWithPin(email: String, pin: String, newPassword: String): FinDResult<Unit> =
+            callPasswordPinFunction(
+                mapOf(FIELD_EMAIL to email.trim(), FIELD_PIN to pin, FIELD_NEW_PASSWORD to newPassword),
+            )
+
+        private suspend fun callPasswordPinFunction(payload: Map<String, Any>): FinDResult<Unit> =
+            runCatching {
+                functions.getHttpsCallable(FUNCTION_RESET_PASSWORD_WITH_PIN).call(payload).await()
+            }.fold(
+                onSuccess = { FinDResult.Success(Unit) },
+                onFailure = { FinDResult.Failure(it.toFinDError()) },
+            )
 
         override suspend fun logout(): FinDResult<Unit> {
             firebaseAuth.signOut()
@@ -129,6 +158,7 @@ class FirebaseAuthRepositoryImpl
                 role = role,
                 ekycStatus = ekyc,
                 ekycFaceImageUrl = doc.getString(FIELD_EKYC_FACE_URL),
+                transactionPinSet = doc.getBoolean(FIELD_TRANSACTION_PIN_SET) == true,
             )
         }
 
@@ -166,5 +196,9 @@ class FirebaseAuthRepositoryImpl
             const val FIELD_FULL_NAME = "fullName"
             const val FIELD_EMAIL = "email"
             const val FIELD_PHONE = "phone"
+            const val FIELD_TRANSACTION_PIN_SET = "transactionPinSet"
+            const val FIELD_PIN = "pin"
+            const val FIELD_NEW_PASSWORD = "newPassword"
+            const val FUNCTION_RESET_PASSWORD_WITH_PIN = "resetPasswordWithPin"
         }
     }

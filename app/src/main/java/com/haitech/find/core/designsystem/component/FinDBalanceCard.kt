@@ -61,9 +61,9 @@ fun FinDBalanceCard(
             modifier
                 .fillMaxWidth()
                 .neoBrutalistSurface(
-                    backgroundColor = finD.heroBg,
+                    backgroundColor = finD.assetCardBg,
                     borderColor = finD.heroBorder,
-                    shadowColor = finD.heroShadow,
+                    shadowColor = finD.assetCardShadow,
                     cornerRadius = FinDRadii.HeroCard,
                     borderWidth = FinDBrutal.BorderWidth,
                     shadowOffset = FinDBrutal.ShadowOffset,

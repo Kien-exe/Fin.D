@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "../security/otpService";
 import { simulateInterbankSettlement } from "./interbankSimulator";
 
@@ -50,10 +51,36 @@ export const confirmTransfer = onCall<ConfirmTransferPayload>(
             simulateInterbankSettlement(String(intentPre.toAccountNumber)) === "FAILED") {
             await intentRef.update({
                 status: "FAILED",
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
             });
             throw new HttpsError("aborted", "Ngân hàng đối tác từ chối giao dịch. Số dư chưa bị trừ.", {
                 finDError: "TRANSFER_FAILED",
+            });
+        }
+
+        // Pre-check OTP ngoài transaction — sai OTP vẫn ghi attempts + 1
+        // (tránh Firestore rollback lượt đếm → brute-force vô hạn)
+        const preOtpSnap = await otpRef.get();
+        if (!preOtpSnap.exists) {
+            throw new HttpsError("failed-precondition", "Chưa yêu cầu mã OTP.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
+        }
+        const preOtp = preOtpSnap.data()!;
+        if (preOtp.used || Date.now() > (preOtp.expiresAtMs as number) || preOtp.txSessionId !== txnId) {
+            throw new HttpsError("failed-precondition", "Mã OTP đã hết hạn hoặc không khớp giao dịch.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
+        }
+        if ((preOtp.attempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+            throw new HttpsError("resource-exhausted", "Nhập sai OTP quá 5 lần. Phiên OTP đã bị khóa.", {
+                finDError: "OTP_RATE_LIMITED",
+            });
+        }
+        if (hashOtp(otpCode as string, preOtp.salt as string) !== preOtp.otpHash) {
+            await otpRef.update({ attempts: FieldValue.increment(1) });
+            throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
             });
         }
 
@@ -98,7 +125,7 @@ export const confirmTransfer = onCall<ConfirmTransferPayload>(
                 });
             }
             if (hashOtp(otpCode as string, otpData.salt as string) !== otpData.otpHash) {
-                tx.update(otpRef, { attempts: admin.firestore.FieldValue.increment(1) });
+                tx.update(otpRef, { attempts: FieldValue.increment(1) });
                 throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
                     finDError: "INVALID_OR_EXPIRED_OTP",
                 });
@@ -121,7 +148,7 @@ export const confirmTransfer = onCall<ConfirmTransferPayload>(
                 });
             }
 
-            const now = admin.firestore.FieldValue.serverTimestamp();
+            const now = FieldValue.serverTimestamp();
             const debitTxRef = db.collection("transactions").doc();
 
             if (intent.type === "INTERNAL_TRANSFER") {

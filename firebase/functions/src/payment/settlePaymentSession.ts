@@ -1,4 +1,5 @@
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 
 /**
  * Cộng số dư nguyên tử cho payment session — dùng chung bởi stripeWebhook,
@@ -22,7 +23,7 @@ export async function settlePaymentSession(
 
         if (session.status !== "PENDING") return false; // đã xử lý → idempotent
 
-        const now = admin.firestore.FieldValue.serverTimestamp();
+        const now = FieldValue.serverTimestamp();
 
         if (status === "SUCCESS") {
             const accRef = db.collection("accounts").doc(session.targetAccountId as string);

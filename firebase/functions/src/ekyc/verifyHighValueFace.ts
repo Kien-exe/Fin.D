@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import * as crypto from "crypto";
 
 const COSINE_THRESHOLD = 0.75;
@@ -58,7 +59,7 @@ export const verifyHighValueFace = onCall<VerifyFacePayload>(
                 action: "HIGH_VALUE_FACE_MISMATCH",
                 actorUid: uid,
                 similarityScore: Number(score.toFixed(4)),
-                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                createdAt: FieldValue.serverTimestamp(),
             });
             throw new HttpsError("permission-denied", "Khuôn mặt không khớp hồ sơ eKYC đã đăng ký.");
         }
@@ -72,7 +73,7 @@ export const verifyHighValueFace = onCall<VerifyFacePayload>(
             score: Number(score.toFixed(4)),
             used: false,
             expiresAtMs,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
         });
 
         return { faceVerifyToken, expiresAtMs, similarityScore: Number(score.toFixed(4)) };

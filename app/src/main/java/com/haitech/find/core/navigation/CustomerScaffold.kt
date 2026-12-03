@@ -1,14 +1,22 @@
 package com.haitech.find.core.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -18,8 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
@@ -31,6 +41,11 @@ import androidx.navigation.navArgument
 import com.haitech.find.R
 import com.haitech.find.core.designsystem.component.FinDBottomNavBar
 import com.haitech.find.core.designsystem.component.FinDNavItem
+import com.haitech.find.core.designsystem.icon.FinDIcons
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.features.account.domain.contract.AccountType
 import com.haitech.find.features.account.presentation.AccountDashboardScreen
 import com.haitech.find.features.account.presentation.detail.CheckingDetailScreen
@@ -64,7 +79,7 @@ sealed class CustomerTab(
 ) {
     data object Home : CustomerTab(FinDRoutes.CUSTOMER_HOME, R.string.tab_accounts, Icons.Default.AccountBalance)
 
-    // Sprint 6: Tab 2 gộp "Chuyển tiền & Tiện ích" — lưới tiện ích + lối tắt chuyển tiền.
+    // Tab 2 gộp "Chuyển tiền & Tiện ích" — lưới tiện ích + lối tắt chuyển tiền.
     // CUSTOMER_TRANSFER vẫn là destination riêng (ẩn khỏi bottom bar).
     data object Utilities :
         CustomerTab(FinDRoutes.CUSTOMER_UTILITIES, R.string.tab_utilities, Icons.AutoMirrored.Filled.Send)
@@ -96,9 +111,25 @@ fun CustomerScaffold(
             CustomerTab.Profile,
         )
     val currentRoute = internalNavController.currentBackStackEntryAsState().value?.destination?.route
+    val isTopLevelRoute = tabs.any { it.route == currentRoute }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        floatingActionButton = {
+            if (currentRoute != null && !isTopLevelRoute) {
+                CustomerBackButton {
+                    if (currentRoute == FinDRoutes.CUSTOMER_TRANSFER_RECEIPT) {
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
+                            popUpTo(FinDRoutes.CUSTOMER_TRANSFER) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        internalNavController.popBackStack()
+                    }
+                }
+            }
+        },
+        floatingActionButtonPosition = FabPosition.Start,
         bottomBar = {
             FinDBottomNavBar(
                 items =
@@ -138,9 +169,6 @@ fun CustomerScaffold(
                                 AccountType.MORTGAGE -> FinDRoutes.customerMortgageDetail(account.id)
                             }
                         internalNavController.navigate(route)
-                    },
-                    onNavigateProfile = {
-                        internalNavController.navigate(FinDRoutes.CUSTOMER_PROFILE)
                     },
                     onNavigateTransfer = {
                         internalNavController.navigate(FinDRoutes.CUSTOMER_TRANSFER)
@@ -339,6 +367,13 @@ fun CustomerScaffold(
                 val transferViewModel: TransferViewModel = hiltViewModel(transferEntry)
                 val receipt = transferViewModel.uiState.collectAsState().value.receipt
                 if (receipt != null) {
+                    // System Back cũng không được quay lại form chuyển tiền cũ
+                    androidx.activity.compose.BackHandler {
+                        transferViewModel.clearReceipt()
+                        internalNavController.navigate(FinDRoutes.CUSTOMER_HOME) {
+                            popUpTo(FinDRoutes.CUSTOMER_TRANSFER) { inclusive = true }
+                        }
+                    }
                     TransferReceiptScreen(
                         receipt = receipt,
                         onDone = {
@@ -355,11 +390,11 @@ fun CustomerScaffold(
                 }
             }
             composable(FinDRoutes.CUSTOMER_MAP) {
-                // Sprint 6 Dev A: bản đồ chi nhánh Fin.D + đường đi bộ (Google Maps Compose)
+                // Bản đồ chi nhánh Fin.D + đường đi bộ (Google Maps Compose)
                 BranchMapScreen()
             }
             composable(FinDRoutes.CUSTOMER_CHATBOT) {
-                // Sprint 7 Dev A: AI Chatbot thật — Deep Link Router điều hướng action buttons
+                // AI Chatbot — Deep Link Router điều hướng action buttons
                 val chatRouter = remember { ChatDeepLinkRouter(internalNavController) }
                 AiChatScreen(onActionClick = chatRouter::navigate)
             }
@@ -448,34 +483,42 @@ fun CustomerScaffold(
     }
 }
 
+/** Nút quay lại cố định gần thanh tab, dùng cùng bề mặt Neo-Brutalism của Fin.D. */
 @Composable
-fun PlaceholderScreen(
-    title: String,
-    description: String,
-    onLogout: (() -> Unit)? = null,
+private fun CustomerBackButton(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
-    androidx.compose.foundation.layout.Column(
+    val finD = LocalFinDColors.current
+    Row(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+            modifier
+                .neoBrutalistSurface(
+                    backgroundColor = finD.surface,
+                    borderColor = finD.border,
+                    shadowColor = finD.shadow,
+                    cornerRadius = FinDRadii.Button,
+                    borderWidth = FinDBrutal.BorderWidth,
+                    shadowOffset = FinDBrutal.ShadowOffset,
+                )
+                .clip(RoundedCornerShape(FinDRadii.Button))
+                .clickable(onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.headlineMedium)
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        Icon(
+            imageVector = FinDIcons.ArrowLeft,
+            contentDescription = null,
+            tint = finD.text,
+            modifier = Modifier.size(20.dp),
         )
-        if (onLogout != null) {
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
-            com.haitech.find.core.designsystem.component.FinDButton(
-                text = stringResource(R.string.common_logout),
-                onClick = onLogout,
-            )
-        }
+        Text(
+            text = stringResource(R.string.common_back),
+            color = finD.text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import * as crypto from "crypto";
 import Stripe from "stripe";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "../security/otpService";
@@ -73,6 +74,33 @@ export const createPaymentTopUp = onCall<CreateTopUpPayload>(
         // gắn chặt txSessionId === idempotencyKey (client xin OTP bằng cùng key).
         // Đánh dấu used ngay trong transaction — OTP dùng 1 lần.
         const otpRef = db.collection("otp_sessions").doc(uid);
+
+        // Pre-check OTP ngoài transaction — sai OTP vẫn ghi attempts + 1
+        // (tránh Firestore rollback lượt đếm → brute-force vô hạn)
+        const preOtpSnap = await otpRef.get();
+        if (!preOtpSnap.exists) {
+            throw new HttpsError("failed-precondition", "Chưa yêu cầu mã OTP.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
+        }
+        const preOtp = preOtpSnap.data()!;
+        if (preOtp.used || Date.now() > (preOtp.expiresAtMs as number) || preOtp.txSessionId !== idempotencyKey) {
+            throw new HttpsError("failed-precondition", "Mã OTP đã hết hạn hoặc không khớp giao dịch.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
+        }
+        if ((preOtp.attempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+            throw new HttpsError("resource-exhausted", "Nhập sai OTP quá 5 lần. Phiên OTP đã bị khóa.", {
+                finDError: "OTP_RATE_LIMITED",
+            });
+        }
+        if (hashOtp(otpCode as string, preOtp.salt as string) !== preOtp.otpHash) {
+            await otpRef.update({ attempts: FieldValue.increment(1) });
+            throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
+                finDError: "INVALID_OR_EXPIRED_OTP",
+            });
+        }
+
         await db.runTransaction(async (tx) => {
             const otpSnap = await tx.get(otpRef);
             if (!otpSnap.exists) {
@@ -96,12 +124,12 @@ export const createPaymentTopUp = onCall<CreateTopUpPayload>(
                 });
             }
             if (hashOtp(otpCode as string, otpData.salt as string) !== otpData.otpHash) {
-                tx.update(otpRef, { attempts: admin.firestore.FieldValue.increment(1) });
+                tx.update(otpRef, { attempts: FieldValue.increment(1) });
                 throw new HttpsError("permission-denied", "Mã OTP không chính xác.", {
                     finDError: "INVALID_OR_EXPIRED_OTP",
                 });
             }
-            tx.update(otpRef, { used: true, usedAt: admin.firestore.FieldValue.serverTimestamp() });
+            tx.update(otpRef, { used: true, usedAt: FieldValue.serverTimestamp() });
         });
 
         const feeVnd = provider === "STRIPE" ? 3_300 : 0;
@@ -166,7 +194,7 @@ export const createPaymentTopUp = onCall<CreateTopUpPayload>(
             status: "PENDING",
             idempotencyKey,
             checkoutRef,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
         });
 
         return {

@@ -32,6 +32,8 @@ interface SeedUser {
     readonly password: string;
     readonly fullName: string;
     readonly phone: string;
+    readonly dateOfBirth?: string;
+    readonly nationalId?: string;
     readonly role: "CUSTOMER" | "BANK_OFFICER";
     readonly ekycStatus: "UNVERIFIED" | "PENDING" | "VERIFIED";
     readonly address?: string;
@@ -43,6 +45,8 @@ const USERS: readonly SeedUser[] = [
         password: "Customer@123",
         fullName: "Nguyễn Văn An",
         phone: "0901234567",
+        dateOfBirth: "1985-04-12",
+        nationalId: "000000000001",
         role: "CUSTOMER",
         ekycStatus: "VERIFIED",
         address: "12 Nguyễn Huệ, Quận 1, TP.HCM",
@@ -210,6 +214,8 @@ async function main(): Promise<void> {
                 fullName: user.fullName,
                 email: user.email,
                 phone: user.phone,
+                dateOfBirth: user.dateOfBirth ?? null,
+                nationalId: user.nationalId ?? null,
                 role: user.role,
                 ekycStatus: user.ekycStatus,
                 ekycFaceImageUrl: null,

@@ -78,7 +78,7 @@ class FakeEkycRepositoryImpl
             if (submission.faceImageBase64.isEmpty() || submission.embedding.size != EMBEDDING_DIM) {
                 return FinDResult.Failure(FinDError.Unknown("Ảnh khuôn mặt hoặc embedding không hợp lệ"))
             }
-            // Self enroll → PENDING chờ Officer duyệt; Officer hỗ trợ → VERIFIED luôn (demo)
+            // Self enroll → PENDING chờ Officer duyệt; Officer hỗ trợ → VERIFIED luôn
             val newStatus =
                 if (submission.mode == EkycMode.OFFICER_ASSISTED_ENROLL) {
                     EkycStatus.VERIFIED
@@ -109,7 +109,7 @@ class FakeEkycRepositoryImpl
             if (probeEmbedding.size != EMBEDDING_DIM || probeEmbedding.all { it == 0f }) {
                 return FinDResult.Failure(FinDError.Unknown("Vector khuôn mặt không hợp lệ"))
             }
-            // Demo: chấp nhận mọi embedding hợp lệ — Dev B server so Cosine >= 0.75
+            // Fake repo chấp nhận mọi embedding hợp lệ — server thật so Cosine >= 0.75
             return FinDResult.Success(
                 FaceVerifyResult(
                     faceVerifyToken = "fake_face_token_${System.currentTimeMillis()}",

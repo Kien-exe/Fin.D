@@ -1,10 +1,16 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { buildOtpSession, OTP_TTL_MS } from "../security/otpService";
 import { sendOtpEmail } from "../security/emailOtpSender";
+import { assertTransactionPin } from "../security/transactionPin";
+import type { DocumentData } from "firebase-admin/firestore";
 
 interface RequestOtpPayload {
     readonly txSessionId?: string;
+    // Flow chuyển tiền bắt buộc PIN giao dịch trước khi phát hành OTP
+    readonly transactionPin?: string;
+    readonly requireTransactionPin?: boolean;
 }
 
 /**
@@ -13,7 +19,7 @@ interface RequestOtpPayload {
  * Trên Emulator trả kèm `devOtpCode` để test không cần SMS thật.
  * TODO(Sprint sau): gửi OTP thật qua SMS/Zalo ZNS khi có nhà cung cấp.
  */
-export const requestOtp = onCall(async (request) => {
+export const requestOtp = onCall({ region: "asia-southeast1" }, async (request) => {
     if (!request.auth) {
         throw new HttpsError("unauthenticated", "Yêu cầu đăng nhập");
     }
@@ -24,6 +30,18 @@ export const requestOtp = onCall(async (request) => {
 
     const uid = request.auth.uid;
     const db = admin.firestore();
+    const payload = request.data as RequestOtpPayload;
+
+    // Step-up: flow chuyển tiền yêu cầu PIN giao dịch (đã cài trong Hồ sơ)
+    // trước khi phát hành OTP. Kết quả verify cache theo txSessionId
+    // (pin_verifications) nên resend OTP không cần nhập lại PIN.
+    let userData: DocumentData | undefined;
+    if (payload?.requireTransactionPin === true) {
+        const userSnap = await db.collection("users").doc(uid).get();
+        userData = userSnap.data();
+        await assertTransactionPin(db, uid, txSessionId, payload.transactionPin, userData);
+    }
+
     const otpRef = db.collection("otp_sessions").doc(uid);
 
     // Rate-limit đơn giản: không cho xin OTP mới nếu phiên trước còn hạn < 30s
@@ -45,7 +63,7 @@ export const requestOtp = onCall(async (request) => {
     const { code, data } = buildOtpSession(txSessionId);
     await otpRef.set({
         ...data,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
     });
 
     // Gửi OTP qua Email — trên Emulator/thiếu SMTP chỉ log console (xem emailOtpSender).
@@ -53,8 +71,11 @@ export const requestOtp = onCall(async (request) => {
     try {
         let toEmail = (request.auth.token.email as string | undefined) ?? "";
         if (!toEmail) {
-            const userSnap = await db.collection("users").doc(uid).get();
-            toEmail = (userSnap.data()?.email as string | undefined) ?? "";
+            if (userData == null) {
+                const userSnap = await db.collection("users").doc(uid).get();
+                userData = userSnap.data();
+            }
+            toEmail = (userData?.email as string | undefined) ?? "";
         }
         if (toEmail) {
             await sendOtpEmail({ toEmail, otpCode: code, txnId: txSessionId });

@@ -27,17 +27,24 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.haitech.find.R
 import com.haitech.find.core.designsystem.component.FinDButton
+import com.haitech.find.core.designsystem.component.FinDSearchField
+import com.haitech.find.core.designsystem.component.FinDSearchSectionHeader
 import com.haitech.find.core.designsystem.component.FinDStateHandler
 import com.haitech.find.core.designsystem.component.FinDToastHost
 import com.haitech.find.core.designsystem.component.ShimmerBox
@@ -53,6 +60,7 @@ import com.haitech.find.core.designsystem.theme.FinDRadii
 import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.features.auth.domain.contract.EkycStatus
 import com.haitech.find.features.ekyc.domain.contract.EkycQueueItem
+import java.text.Normalizer
 
 /**
  * Hàng đợi eKYC của Bank Officer — bám SCREEN 7 trong `change ui.html`:
@@ -68,6 +76,8 @@ fun OfficerEkycQueueScreen(
     val uiState by viewModel.uiState.collectAsState()
     val selectedIds by viewModel.selectedIds.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     Box(
         modifier =
@@ -93,7 +103,7 @@ fun OfficerEkycQueueScreen(
                         color = finD.onPrimary,
                     )
                     FinDButton(
-                        text = "Duyệt hàng loạt",
+                        text = "Duyệt hồ sơ đã chọn",
                         onClick = viewModel::approveSelected,
                     )
                 }
@@ -115,15 +125,38 @@ fun OfficerEkycQueueScreen(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        QueueSectionHeader(
+                        val filteredQueue = queue.filter { it.matchesSearch(searchQuery) }
+                        FinDSearchSectionHeader(
                             title = "Hàng đợi duyệt eKYC",
-                            trailing = "FinDDataTable",
+                            trailing = "FinDData",
+                            searchActive = searchActive,
+                            onToggleSearch = {
+                                searchActive = !searchActive
+                                if (!searchActive) searchQuery = ""
+                            },
+                            searchContentDescription = stringResource(R.string.officer_search_toggle_desc),
                         )
+                        if (searchActive) {
+                            FinDSearchField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                label = stringResource(R.string.officer_search_label),
+                                placeholder = stringResource(R.string.officer_search_placeholder),
+                                clearContentDescription = stringResource(R.string.officer_search_clear_desc),
+                            )
+                        }
+                        if (searchQuery.isNotBlank() && filteredQueue.isEmpty()) {
+                            Text(
+                                text = "Không tìm thấy hồ sơ eKYC phù hợp",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = finD.textMuted,
+                            )
+                        }
                         QueueTableCard(
-                            queue = queue,
+                            queue = filteredQueue,
                             selectedIds = selectedIds,
                             onToggleSelect = viewModel::toggleSelect,
-                            onToggleSelectAll = { viewModel.toggleSelectAll(queue) },
+                            onToggleSelectAll = { viewModel.toggleSelectAll(filteredQueue) },
                             onAssistFaceScan = onAssistFaceScan,
                             modifier = Modifier.weight(1f),
                         )
@@ -141,32 +174,6 @@ fun OfficerEkycQueueScreen(
     }
 }
 
-@Composable
-private fun QueueSectionHeader(
-    title: String,
-    trailing: String,
-) {
-    val finD = LocalFinDColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Black,
-            color = finD.text,
-        )
-        Text(
-            text = trailing,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = finD.textMuted,
-        )
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QueueTableCard(
@@ -178,7 +185,8 @@ private fun QueueTableCard(
     modifier: Modifier = Modifier,
 ) {
     val finD = LocalFinDColors.current
-    val allSelected = queue.isNotEmpty() && selectedIds.size == queue.size
+    val queueIds = queue.map { it.customerUid }.toSet()
+    val allSelected = queueIds.isNotEmpty() && selectedIds.containsAll(queueIds)
 
     Box(
         modifier =
@@ -421,3 +429,18 @@ private fun EkycStatus.queueBadgeColor(finD: FinDColors): Color =
         EkycStatus.PENDING -> finD.accentSoft
         EkycStatus.VERIFIED -> finD.accentGreen
     }
+
+private fun EkycQueueItem.matchesSearch(query: String): Boolean {
+    val keyword = query.foldSearch()
+    if (keyword.isEmpty()) return true
+    return fullName.foldSearch().contains(keyword) ||
+        email.foldSearch().contains(keyword) ||
+        phone.foldSearch().contains(keyword) ||
+        customerUid.foldSearch().contains(keyword)
+}
+
+private fun String.foldSearch(): String =
+    Normalizer
+        .normalize(this, Normalizer.Form.NFD)
+        .replace("\\p{M}+".toRegex(), "")
+        .lowercase()

@@ -30,6 +30,10 @@ interface FinDColors {
     val heroShadow: Color
     val heroMuted: Color
 
+    /** Thẻ số dư/tổng tài sản — Sapphire Blue #1E40AF + bóng đen (Light Mode). */
+    val assetCardBg: Color
+    val assetCardShadow: Color
+
     val primary: Color
     val onPrimary: Color
 
@@ -73,6 +77,8 @@ object LightFinDColors : FinDColors {
     override val heroBorder = Color(0xFF111827)
     override val heroShadow = Color(0xFF2563EB)
     override val heroMuted = Color(0xFF94A3B8)
+    override val assetCardBg = Color(0xFF1E40AF)
+    override val assetCardShadow = Color(0xFF111827)
     override val primary = Color(0xFF2563EB)
     override val onPrimary = Color(0xFFFFFFFF)
     override val accentSoft = Color(0xFFFDE68A)
@@ -101,22 +107,27 @@ object LightFinDColors : FinDColors {
 object DarkFinDColors : FinDColors {
     override val bg = Color(0xFF0B0F19)
     override val surface = Color(0xFF161E2E)
-    override val surfaceAlt = Color(0xFF1E293B)
+    override val surfaceAlt = Color(0xFF1C2942)
     override val border = Color(0xFFE2E8F0)
     override val shadow = Color(0xFF020617)
     override val heroBg = Color(0xFF1E3A8A)
     override val heroBorder = Color(0xFFE2E8F0)
     override val heroShadow = Color(0xFF38BDF8)
     override val heroMuted = Color(0xFFCBD5E1)
+    override val assetCardBg = Color(0xFF1E40AF)
+    override val assetCardShadow = Color(0xFF38BDF8)
     override val primary = Color(0xFF38BDF8)
     override val onPrimary = Color(0xFF0F172A)
-    override val accentSoft = Color(0xFFFDE68A)
-    override val accentMint = Color(0xFFA7F3D0)
-    override val accentBlue = Color(0xFFDBEAFE)
-    override val accentCoral = Color(0xFFFEE2E2)
-    override val accentSky = Color(0xFFBAE6FD)
-    override val accentIndigo = Color(0xFFE0E7FF)
-    override val accentGreen = Color(0xFFD1FAE5)
+
+    // Dark mode: accent dùng tông 700 (đủ đậm) để chữ/icon sáng (finD.text) tương phản tốt —
+    // pastel của Light mode để nguyên sẽ bị "trùng màu" với text sáng.
+    override val accentSoft = Color(0xFFB45309)
+    override val accentMint = Color(0xFF047857)
+    override val accentBlue = Color(0xFF1D4ED8)
+    override val accentCoral = Color(0xFFB91C1C)
+    override val accentSky = Color(0xFF0369A1)
+    override val accentIndigo = Color(0xFF4338CA)
+    override val accentGreen = Color(0xFF15803D)
     override val text = Color(0xFFF8FAFC)
     override val textMuted = Color(0xFF94A3B8)
     override val dot = Color(0xFF263147)

@@ -1,0 +1,22 @@
+========================================
+Fin.D — VIDEO DEMO
+========================================
+
+Link video demo:
+[ DÁN LINK VIDEO VÀO ĐÂY ]
+
+Ví dụ:
+- Google Drive : https://drive.google.com/...
+- YouTube      : https://youtu.be/...
+
+----------------------------------------
+Nội dung video gợi ý:
+1. Đăng nhập (khách hàng / giao dịch viên)
+2. Xem số dư & danh sách tài khoản
+3. Chuyển khoản / thanh toán (có OTP)
+4. eKYC & bản đồ chi nhánh
+5. Quên / đổi mật khẩu
+
+----------------------------------------
+Hướng dẫn chạy dự án: xem README.md
+========================================

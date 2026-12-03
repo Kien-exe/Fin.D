@@ -91,7 +91,7 @@ private fun loadPinHash(context: Context): Pair<String, String>? {
     if (salt != null && hash != null) {
         return salt to hash
     }
-    // Migration: PIN plaintext thời Sprint 2 đầu → hash rồi xóa bản rõ
+    // Migration: PIN plaintext từ bản cũ → hash rồi xóa bản rõ
     val legacyPin = prefs.getString(KEY_APP_PIN_LEGACY, null)
     if (legacyPin != null) {
         val newSalt = generateSalt()

@@ -22,6 +22,8 @@ class FakeProfileRepositoryImpl
                     phone = "0901 234 567",
                     address = "12 Nguyễn Huệ, Quận 1, TP.HCM",
                     ekycStatus = EkycStatus.PENDING,
+                    dateOfBirth = "1985-04-12",
+                    nationalId = "000000000001",
                 ),
             )
 
@@ -31,9 +33,8 @@ class FakeProfileRepositoryImpl
                 emit(FinDResult.Success(profile.value))
             }
 
-        override suspend fun updateProfile(profile: CustomerProfile): FinDResult<CustomerProfile> {
+        override suspend fun requestProfileChange(profile: CustomerProfile): FinDResult<Unit> {
             delay(500)
-            this.profile.value = profile
-            return FinDResult.Success(profile)
+            return FinDResult.Success(Unit)
         }
     }

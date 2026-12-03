@@ -45,8 +45,20 @@ data class TransferInitiation(
 )
 
 interface TransactionRepository {
-    /** Xin mã OTP cho phiên giao dịch [txSessionId] (= idempotencyKey, hoặc txnId khi transfer). */
-    suspend fun requestOtp(txSessionId: String): FinDResult<OtpSession>
+    /**
+     * Xin mã OTP cho phiên giao dịch [txSessionId] (= idempotencyKey, hoặc txnId khi transfer).
+     * [requireTransactionPin] = true (chỉ flow chuyển tiền): server bắt buộc PIN giao dịch
+     * đã cài trong Hồ sơ trước khi phát hành OTP; kết quả verify cache theo txSessionId
+     * nên resend không cần nhập lại.
+     */
+    suspend fun requestOtp(
+        txSessionId: String,
+        transactionPin: String? = null,
+        requireTransactionPin: Boolean = false,
+    ): FinDResult<OtpSession>
+
+    /** Cài/đổi mã PIN giao dịch 6 số (lưu hash phía server). */
+    suspend fun setTransactionPin(pin: String): FinDResult<Unit>
 
     /** Trả về txId sau khi giao dịch nguyên tử (atomic) thành công. */
     suspend fun executeAtomicTransaction(request: TransferRequest): FinDResult<String>

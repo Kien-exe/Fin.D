@@ -11,10 +11,18 @@ class RequestOtpUseCase
     constructor(
         private val transactionRepository: TransactionRepository,
     ) {
-        suspend operator fun invoke(txSessionId: String): FinDResult<OtpSession> {
+        suspend operator fun invoke(
+            txSessionId: String,
+            transactionPin: String? = null,
+            requireTransactionPin: Boolean = false,
+        ): FinDResult<OtpSession> {
             if (txSessionId.isBlank()) {
                 return FinDResult.Failure(FinDError.Unknown("txSessionId không được để trống"))
             }
-            return transactionRepository.requestOtp(txSessionId)
+            return transactionRepository.requestOtp(
+                txSessionId = txSessionId,
+                transactionPin = transactionPin,
+                requireTransactionPin = requireTransactionPin,
+            )
         }
     }

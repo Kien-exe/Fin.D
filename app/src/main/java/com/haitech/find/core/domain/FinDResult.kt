@@ -15,6 +15,8 @@ sealed interface FinDError {
 
     data object InvalidOrExpiredOtp : FinDError
 
+    data object InvalidTransactionPin : FinDError
+
     data object OtpRateLimited : FinDError
 
     data object EkycRequired : FinDError
@@ -42,6 +44,7 @@ fun FinDError.toUiMessage(): String =
         FinDError.UnauthorizedRole -> "Bạn không có quyền thực hiện thao tác này"
         FinDError.InsufficientBalance -> "Số dư không đủ để thực hiện giao dịch"
         FinDError.InvalidOrExpiredOtp -> "Mã OTP không hợp lệ hoặc đã hết hạn"
+        FinDError.InvalidTransactionPin -> "Mã PIN giao dịch không đúng"
         FinDError.OtpRateLimited -> "Bạn đã yêu cầu OTP quá nhiều lần, vui lòng thử lại sau"
         FinDError.EkycRequired -> "Bạn cần hoàn tất eKYC để tiếp tục"
         FinDError.DuplicateTransaction -> "Giao dịch trùng lặp đã bị chặn"

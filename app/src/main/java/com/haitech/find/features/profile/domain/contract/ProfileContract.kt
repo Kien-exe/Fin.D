@@ -11,10 +11,12 @@ data class CustomerProfile(
     val phone: String,
     val address: String,
     val ekycStatus: EkycStatus,
+    val dateOfBirth: String = "",
+    val nationalId: String = "",
 )
 
 interface ProfileRepository {
     fun observeProfile(userId: String): Flow<FinDResult<CustomerProfile>>
 
-    suspend fun updateProfile(profile: CustomerProfile): FinDResult<CustomerProfile>
+    suspend fun requestProfileChange(profile: CustomerProfile): FinDResult<Unit>
 }

@@ -22,7 +22,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {
-    private const val EMULATOR_HOST = "10.0.2.2"
+    // 10.0.2.2 = host loopback của PC khi chạy trong Android emulator.
+    // Máy thật: build với `-PfirebaseEmulatorHost=127.0.0.1` + `adb reverse`.
+    private val emulatorHost: String
+        get() = BuildConfig.FIREBASE_EMULATOR_HOST.ifBlank { "10.0.2.2" }
     private const val FUNCTIONS_REGION = "asia-southeast1"
 
     @Provides
@@ -30,7 +33,7 @@ object FirebaseModule {
     fun provideFirebaseAuth(): FirebaseAuth =
         FirebaseAuth.getInstance().apply {
             if (BuildConfig.USE_FIREBASE_EMULATOR) {
-                useEmulator(EMULATOR_HOST, 9099)
+                useEmulator(emulatorHost, 9099)
             }
         }
 
@@ -39,7 +42,7 @@ object FirebaseModule {
     fun provideFirebaseFirestore(): FirebaseFirestore =
         FirebaseFirestore.getInstance().apply {
             if (BuildConfig.USE_FIREBASE_EMULATOR) {
-                useEmulator(EMULATOR_HOST, 8180)
+                useEmulator(emulatorHost, 8180)
             }
             firestoreSettings =
                 FirebaseFirestoreSettings.Builder()
@@ -52,7 +55,7 @@ object FirebaseModule {
     fun provideFirebaseFunctions(): FirebaseFunctions =
         FirebaseFunctions.getInstance(FUNCTIONS_REGION).apply {
             if (BuildConfig.USE_FIREBASE_EMULATOR) {
-                useEmulator(EMULATOR_HOST, 5001)
+                useEmulator(emulatorHost, 5001)
             }
         }
 
@@ -61,7 +64,7 @@ object FirebaseModule {
     fun provideFirebaseStorage(): FirebaseStorage =
         FirebaseStorage.getInstance().apply {
             if (BuildConfig.USE_FIREBASE_EMULATOR) {
-                useEmulator(EMULATOR_HOST, 9199)
+                useEmulator(emulatorHost, 9199)
             }
         }
 }

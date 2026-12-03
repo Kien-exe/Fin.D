@@ -37,6 +37,12 @@ data class WalkingCandidate(
 interface BranchMapRepository {
     suspend fun getAllBranches(): FinDResult<List<BankBranch>>
 
+    /**
+     * Lấy danh sách chi nhánh và xếp hạng tăng dần theo quãng đường ĐƯỜNG BỘ thực tế
+     * (OSRM Distance Matrix hoặc Multi-Target Dijkstra trên đồ thị đường bộ).
+     */
+    suspend fun getBranchesRankedByRoad(origin: GeoPoint): FinDResult<List<BranchWithDistance>>
+
     suspend fun getWalkingRoute(
         origin: GeoPoint,
         destination: GeoPoint,
@@ -44,8 +50,8 @@ interface BranchMapRepository {
     ): FinDResult<WalkingRoute>
 
     /**
-     * Chọn chi nhánh có quãng đường đi bộ THỰC TẾ ngắn nhất trong [candidates]
-     * (server xếp hạng bằng Distance Matrix mode=walking rồi trả polyline của điểm thắng).
+     * Chọn chi nhánh có quãng đường đường bộ THỰC TẾ ngắn nhất trong [candidates]
+     * rồi trả về polyline đường bộ của chi nhánh thắng.
      */
     suspend fun getNearestWalkingRoute(
         origin: GeoPoint,

@@ -1,4 +1,5 @@
 import * as admin from "firebase-admin";
+import { Timestamp } from "firebase-admin/firestore";
 
 export interface MonthlyFinancialSummary {
     monthLabel: string;
@@ -28,7 +29,7 @@ export async function buildMonthlySummary(uid: string): Promise<MonthlyFinancial
         db
             .collection("transactions")
             .where("ownerId", "==", uid)
-            .where("createdAt", ">=", admin.firestore.Timestamp.fromDate(startOfMonth))
+            .where("createdAt", ">=", Timestamp.fromDate(startOfMonth))
             .orderBy("createdAt", "desc")
             .limit(200)
             .get(),

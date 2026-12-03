@@ -83,7 +83,7 @@ class OfficerInterestRateViewModel
         fun toggleSelectAll(accounts: List<BankAccount>) {
             val allIds = accounts.map { it.id }.toSet()
             _selectedAccountIds.update { current ->
-                if (current.size == allIds.size) emptySet() else allIds
+                if (current.containsAll(allIds)) current - allIds else current + allIds
             }
         }
 

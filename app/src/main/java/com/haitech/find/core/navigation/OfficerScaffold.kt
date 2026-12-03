@@ -2,13 +2,10 @@ package com.haitech.find.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -24,9 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -37,7 +37,11 @@ import com.haitech.find.R
 import com.haitech.find.core.designsystem.component.FinDBottomNavBar
 import com.haitech.find.core.designsystem.component.FinDNavItem
 import com.haitech.find.core.designsystem.component.FinDQuickSettingsActions
-import com.haitech.find.core.designsystem.theme.EmeraldPrimary
+import com.haitech.find.core.designsystem.modifier.neoBrutalistSurface
+import com.haitech.find.core.designsystem.theme.FinDBrutal
+import com.haitech.find.core.designsystem.theme.FinDRadii
+import com.haitech.find.core.designsystem.theme.InterFontFamily
+import com.haitech.find.core.designsystem.theme.LocalFinDColors
 import com.haitech.find.core.designsystem.theme.NavyDark
 import com.haitech.find.features.account.presentation.officer.OfficerInterestRateScreen
 import com.haitech.find.features.ekyc.domain.contract.EkycMode
@@ -86,17 +90,28 @@ fun OfficerScaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Badge,
-                            contentDescription = null,
-                            tint = EmeraldPrimary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
+                    val finD = LocalFinDColors.current
+                    // Chip logo Fin.D — đồng bộ với màn Login (Sapphire + bóng cứng)
+                    Row(
+                        modifier =
+                            Modifier
+                                .neoBrutalistSurface(
+                                    backgroundColor = finD.assetCardBg,
+                                    borderColor = finD.border,
+                                    shadowColor = finD.assetCardShadow,
+                                    cornerRadius = FinDRadii.CardSmall,
+                                    borderWidth = FinDBrutal.BorderWidth,
+                                    shadowOffset = FinDBrutal.ShadowOffset,
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = stringResource(R.string.officer_portal_title),
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Fin.D",
+                            color = Color.White,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp,
                         )
                     }
                 },

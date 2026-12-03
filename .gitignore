@@ -45,3 +45,9 @@ firebase/functions/node_modules/
 
 # Release signing credentials
 keystore.properties
+
+# Firebase functions local env (secrets)
+firebase/functions/.env*
+
+# Firebase emulator exported data (chua user data — khong commit)
+firebase/emulator-data/

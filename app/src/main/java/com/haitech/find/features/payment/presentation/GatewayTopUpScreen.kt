@@ -263,7 +263,7 @@ fun GatewayTopUpScreen(
                                 checkoutUrl =
                                     uiState.activeSession
                                         ?.checkoutUrlOrClientSecret
-                                        ?.takeIf { it.startsWith("http") },
+                                        ?.takeIf { it.startsWith("https://") },
                                 onOpenCheckout = { uriHandler.openUri(it) },
                                 onCancel = viewModel::cancelWaiting,
                             )

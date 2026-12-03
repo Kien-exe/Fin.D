@@ -178,6 +178,9 @@ fun BranchMapScreen(viewModel: BranchMapViewModel = hiltViewModel()) {
                     }
                 }
 
+                val nearestBranchId =
+                    uiState.activeRoute?.targetBranchId ?: sortedBranches.firstOrNull()?.branch?.id
+
                 Box(modifier = Modifier.fillMaxSize()) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
@@ -197,8 +200,8 @@ fun BranchMapScreen(viewModel: BranchMapViewModel = hiltViewModel()) {
                         )
 
                         // Marker các chi nhánh Fin.D
-                        sortedBranches.forEachIndexed { index, item ->
-                            val isNearest = index == 0
+                        sortedBranches.forEach { item ->
+                            val isNearest = item.branch.id == nearestBranchId
                             Marker(
                                 state =
                                     MarkerState(
@@ -266,7 +269,7 @@ fun BranchMapScreen(viewModel: BranchMapViewModel = hiltViewModel()) {
                         items(sortedBranches, key = { it.branch.id }) { item ->
                             BranchQuickCard(
                                 item = item,
-                                isNearest = item.branch.id == sortedBranches.firstOrNull()?.branch?.id,
+                                isNearest = item.branch.id == nearestBranchId,
                                 onClick = { viewModel.onSelectBranch(item) },
                             )
                         }

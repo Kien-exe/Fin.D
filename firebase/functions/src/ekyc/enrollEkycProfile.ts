@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { requireBankOfficer } from "../middleware/verifyOfficer";
 import type { EkycMode } from "./ekycTypes";
 
@@ -67,7 +68,7 @@ export const enrollEkycProfile = onCall<EnrollEkycPayload>(
         }
 
         const nextStatus = resolvedMode === "OFFICER_ASSISTED_ENROLL" ? "VERIFIED" : "PENDING";
-        const now = admin.firestore.FieldValue.serverTimestamp();
+        const now = FieldValue.serverTimestamp();
 
         const batch = db.batch();
         batch.set(

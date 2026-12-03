@@ -1,13 +1,17 @@
 package com.haitech.find.features.auth.presentation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haitech.find.core.designsystem.component.FinDButton
@@ -28,14 +35,6 @@ import com.haitech.find.core.designsystem.theme.FinDBrutal
 import com.haitech.find.core.designsystem.theme.FinDRadii
 import com.haitech.find.core.designsystem.theme.LocalFinDColors
 
-/**
- * ForgotPasswordScreen — gửi liên kết khôi phục mật khẩu.
- *
- * Chống dò email tồn tại bằng thông điệp chung và nút gửi lại có cooldown chống spam.
- * Giao diện Neo-Brutalism (nền chấm bi + form card viền 2.dp + bóng cứng 4.dp).
- *
- * Signature được giữ nguyên để không phá vỡ luồng điều hướng hiện tại.
- */
 @Composable
 fun ForgotPasswordScreen(
     onBack: () -> Unit,
@@ -44,6 +43,7 @@ fun ForgotPasswordScreen(
 ) {
     val finD = LocalFinDColors.current
     val uiState by viewModel.uiState.collectAsState()
+    val isActivation = uiState.mode == AccountAccessMode.ACTIVATE
 
     Column(
         modifier =
@@ -52,32 +52,29 @@ fun ForgotPasswordScreen(
                 .neoBrutalistDotField(dotColor = finD.dot, backgroundColor = finD.bg)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconButton(onClick = onBack) {
-            Icon(
-                imageVector = FinDIcons.ArrowLeft,
-                contentDescription = "Quay lại đăng nhập",
-                tint = finD.text,
-            )
+            Icon(FinDIcons.ArrowLeft, contentDescription = "Quay lại đăng nhập", tint = finD.text)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         Text(
-            text = "Quên mật khẩu",
+            text = if (isActivation) "Kích hoạt tài khoản" else "Đặt lại mật khẩu bằng PIN",
             style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
             color = finD.text,
         )
-        Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Nhập email đăng ký để nhận liên kết khôi phục mật khẩu.",
+            text =
+                if (isActivation) {
+                    "Nhập email và mật khẩu khởi tạo officer đã cấp, sau đó đặt mật khẩu riêng của bạn."
+                } else {
+                    "Dùng mã PIN giao dịch đã cài để xác thực và tạo mật khẩu mới."
+                },
             style = MaterialTheme.typography.bodySmall,
             color = finD.textMuted,
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Form Card — `.nb-card`
+        Spacer(Modifier.height(8.dp))
         Box(
             modifier =
                 Modifier
@@ -91,16 +88,51 @@ fun ForgotPasswordScreen(
                         shadowOffset = FinDBrutal.ShadowOffset,
                     ),
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 FinDTextField(
                     value = uiState.email,
                     onValueChange = viewModel::onEmailChange,
-                    label = "Email đăng ký",
+                    label = "Email tài khoản",
                     errorMessage = uiState.emailError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                )
+                if (isActivation) {
+                    FinDTextField(
+                        value = uiState.temporaryPassword,
+                        onValueChange = viewModel::onTemporaryPasswordChange,
+                        label = "Mật khẩu khởi tạo",
+                        errorMessage = uiState.credentialError,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                } else {
+                    FinDTextField(
+                        value = uiState.pin,
+                        onValueChange = viewModel::onPinChange,
+                        label = "Mã PIN giao dịch",
+                        errorMessage = uiState.credentialError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                }
+                FinDTextField(
+                    value = uiState.newPassword,
+                    onValueChange = viewModel::onNewPasswordChange,
+                    label = "Mật khẩu mới (ít nhất 8 ký tự)",
+                    errorMessage = uiState.passwordError,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                FinDTextField(
+                    value = uiState.confirmPassword,
+                    onValueChange = viewModel::onConfirmPasswordChange,
+                    label = "Nhập lại mật khẩu mới",
+                    errorMessage = uiState.confirmPasswordError,
+                    visualTransformation = PasswordVisualTransformation(),
                 )
 
                 uiState.feedback?.let { message ->
-                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = message,
                         style = MaterialTheme.typography.labelMedium,
@@ -108,21 +140,25 @@ fun ForgotPasswordScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
                 FinDButton(
-                    text =
-                        if (uiState.cooldownSeconds > 0) {
-                            "Gửi lại sau ${uiState.cooldownSeconds}s"
-                        } else {
-                            "Gửi liên kết khôi phục"
-                        },
+                    text = if (isActivation) "Kích hoạt tài khoản" else "Xác thực PIN và đặt lại",
                     isLoading = uiState.isSubmitting,
-                    enabled = uiState.cooldownSeconds == 0,
                     onClick = viewModel::submit,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = viewModel::toggleMode).padding(12.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = if (isActivation) "Đã cài PIN giao dịch? Đặt lại bằng PIN" else "Có mật khẩu khởi tạo? Kích hoạt tài khoản",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = finD.primary,
+            )
         }
     }
 }

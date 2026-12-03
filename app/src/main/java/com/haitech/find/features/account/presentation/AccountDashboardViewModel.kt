@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,9 +27,20 @@ class AccountDashboardViewModel
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<UiState<List<BankAccount>>>(UiState.Loading)
         val uiState: StateFlow<UiState<List<BankAccount>>> = _uiState.asStateFlow()
+        private val _userName = MutableStateFlow("bạn")
+        val userName: StateFlow<String> = _userName.asStateFlow()
 
         init {
             loadAccounts()
+            observeCurrentUser()
+        }
+
+        private fun observeCurrentUser() {
+            viewModelScope.launch {
+                getCurrentUserUseCase().collect { user ->
+                    _userName.value = user?.fullName?.trim()?.takeIf { it.isNotEmpty() } ?: "bạn"
+                }
+            }
         }
 
         fun loadAccounts(userId: String = "") {
@@ -78,6 +90,7 @@ private fun FinDError.toUiMessage(): String =
         FinDError.UnauthorizedRole -> "Bạn không có quyền thực hiện thao tác này"
         FinDError.InsufficientBalance -> "Số dư không đủ để thực hiện giao dịch"
         FinDError.InvalidOrExpiredOtp -> "Mã OTP không hợp lệ hoặc đã hết hạn"
+        FinDError.InvalidTransactionPin -> "Mã PIN giao dịch không đúng"
         FinDError.OtpRateLimited -> "Bạn đã yêu cầu OTP quá nhiều lần, vui lòng thử lại sau"
         FinDError.EkycRequired -> "Bạn cần hoàn tất eKYC để tiếp tục"
         FinDError.DuplicateTransaction -> "Giao dịch trùng lặp đã bị chặn"
