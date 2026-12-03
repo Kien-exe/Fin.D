@@ -51,3 +51,7 @@ firebase/functions/.env*
 
 # Firebase emulator exported data (chua user data — khong commit)
 firebase/emulator-data/
+
+# Local Android emulator/AVD dirs
+.android-avds/
+.android-emulator-home/
